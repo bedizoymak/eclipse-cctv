@@ -1,0 +1,525 @@
+package gateway
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/pion/ice/v4"
+	"github.com/pion/interceptor"
+	"github.com/pion/sdp/v3"
+	"github.com/pion/webrtc/v4"
+	pmedia "github.com/pion/webrtc/v4/pkg/media"
+
+	"eclipse.local/cctv/internal/media"
+	"eclipse.local/cctv/internal/proto"
+	"eclipse.local/cctv/internal/recording"
+	"eclipse.local/cctv/internal/redact"
+)
+
+// RTC owns the Pion API and all peer connections.
+type RTC struct {
+	g        *Gateway
+	api      *webrtc.API
+	udp      net.PacketConn
+	mu       sync.Mutex
+	sessions map[string]*Session
+	seq      atomic.Uint64
+	ice      atomic.Pointer[[]proto.ICEServer] // last ICE servers received from the cloud
+}
+
+// Session is one end-to-end peer connection.
+type Session struct {
+	ID       string    `json:"id"`
+	Device   string    `json:"device"`
+	Camera   string    `json:"camera,omitempty"`
+	Stream   string    `json:"stream,omitempty"`
+	Mode     string    `json:"mode"`
+	Created  time.Time `json:"created"`
+	State    string    `json:"state"`
+	Frames   uint64    `json:"frames_sent"`
+	Bytes    uint64    `json:"bytes_sent"`
+	FirstMs  int64     `json:"first_frame_ms"` // answer → first frame written
+	pc       *webrtc.PeerConnection
+	sub      *media.Subscriber
+	cancel   context.CancelFunc
+	once     sync.Once
+	answered time.Time
+}
+
+// NewRTC builds the Pion API: H.264 only, single UDP port (ICE mux) when configured.
+func NewRTC(g *Gateway) (*RTC, error) {
+	r := &RTC{g: g, sessions: map[string]*Session{}}
+	se := webrtc.SettingEngine{}
+	se.SetICEMulticastDNSMode(ice.MulticastDNSModeDisabled)
+	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	if g.Cfg.ICEUDPPort > 0 {
+		udp, err := net.ListenUDP("udp4", &net.UDPAddr{Port: g.Cfg.ICEUDPPort})
+		if err != nil {
+			return nil, fmt.Errorf("ice udp: %w", err)
+		}
+		r.udp = udp
+		se.SetICEUDPMux(webrtc.NewICEUDPMux(nil, udp))
+	}
+	if len(g.Cfg.ICEPublicIPs) > 0 {
+		se.SetNAT1To1IPs(g.Cfg.ICEPublicIPs, webrtc.ICECandidateTypeHost)
+	}
+	se.SetICETimeouts(5*time.Second, 15*time.Second, 2*time.Second)
+	m := &webrtc.MediaEngine{}
+	fb := []webrtc.RTCPFeedback{{Type: "goog-remb"}, {Type: "ccm", Parameter: "fir"}, {Type: "nack"}, {Type: "nack", Parameter: "pli"}}
+	for i, fmtp := range []string{
+		"level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+		"level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=640032",
+		"level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=4d001f",
+		"level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f",
+	} {
+		if err := m.RegisterCodec(webrtc.RTPCodecParameters{
+			RTPCodecCapability: webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeH264, ClockRate: 90000, SDPFmtpLine: fmtp, RTCPFeedback: fb},
+			PayloadType:        webrtc.PayloadType(102 + 2*i),
+		}, webrtc.RTPCodecTypeVideo); err != nil {
+			return nil, err
+		}
+	}
+	ir := &interceptor.Registry{}
+	if err := webrtc.RegisterDefaultInterceptors(m, ir); err != nil {
+		return nil, err
+	}
+	r.api = webrtc.NewAPI(webrtc.WithSettingEngine(se), webrtc.WithMediaEngine(m), webrtc.WithInterceptorRegistry(ir))
+	return r, nil
+}
+
+// SetICEServers stores ICE servers provided by the cloud (TURN credentials are short-lived).
+func (r *RTC) SetICEServers(s []proto.ICEServer) {
+	if len(s) > 0 {
+		cp := append([]proto.ICEServer(nil), s...)
+		r.ice.Store(&cp)
+	}
+}
+
+func (r *RTC) iceServers(fromReq []proto.ICEServer) []webrtc.ICEServer {
+	src := fromReq
+	if len(src) == 0 {
+		if p := r.ice.Load(); p != nil {
+			src = *p
+		}
+	}
+	out := make([]webrtc.ICEServer, 0, len(src))
+	for _, s := range src {
+		out = append(out, webrtc.ICEServer{URLs: s.URLs, Username: s.Username, Credential: s.Credential})
+	}
+	return out
+}
+
+// Errors surfaced to clients (kept generic on purpose).
+var (
+	ErrUnauthorized = errors.New("unauthorized")
+	ErrReplay       = errors.New("replayed or stale request")
+	ErrBusy         = errors.New("gateway session limit reached")
+)
+
+// HandleOffer verifies a signed session offer and returns a signed answer.
+func (r *RTC) HandleOffer(ctx context.Context, env *proto.Envelope, ice []proto.ICEServer) (*proto.Envelope, error) {
+	g := r.g
+	hdr, err := proto.PeekHeader(env)
+	if err != nil {
+		return nil, ErrUnauthorized
+	}
+	pub, dev, err := g.ACL.PublicKey(hdr.Device)
+	if err != nil {
+		g.Log.Warn("offer rejected", "device", hdr.Device, "reason", err.Error())
+		g.Events.Security("session_rejected", hdr.Device, err.Error())
+		return nil, ErrUnauthorized
+	}
+	raw, err := proto.Open(pub, env)
+	if err != nil {
+		g.Events.Security("session_bad_signature", hdr.Device, "")
+		return nil, ErrUnauthorized
+	}
+	var off proto.SessionOffer
+	if err := json.Unmarshal(raw, &off); err != nil {
+		return nil, ErrUnauthorized
+	}
+	if off.Type != proto.TypeSessionOffer || off.Gateway != g.ID.ID || off.Device != dev.ID {
+		return nil, ErrUnauthorized
+	}
+	if err := off.CheckFresh(time.Now()); err != nil {
+		g.Events.Security("session_stale", dev.ID, err.Error())
+		return nil, ErrReplay
+	}
+	if !g.nonces.Use(dev.ID + "|" + off.Nonce) {
+		g.Events.Security("session_replay", dev.ID, "")
+		return nil, ErrReplay
+	}
+	switch off.Mode {
+	case proto.ModeLive, proto.ModePlayback:
+		if !dev.MayView(off.Camera) {
+			g.Events.Security("camera_denied", dev.ID, off.Camera)
+			return nil, ErrUnauthorized
+		}
+	case proto.ModeControl:
+	default:
+		return nil, errors.New("invalid mode")
+	}
+	if err := checkOfferSDP(off.Mode, off.SDP); err != nil {
+		g.Events.Security("session_bad_sdp", dev.ID, err.Error())
+		return nil, err
+	}
+	if err := r.checkLimits(dev.ID, &off); err != nil {
+		return nil, err
+	}
+	g.ACL.Touch(dev.ID)
+	sess, sdp, err := r.newSession(ctx, dev, &off, ice)
+	if err != nil {
+		g.Log.Warn("session setup failed", "device", dev.ID, "err", redact.Error(err))
+		return nil, err
+	}
+	ans := proto.SessionAnswer{
+		Header:    proto.Header{Type: proto.TypeSessionAnswer, Gateway: g.ID.ID, Device: dev.ID, TS: proto.Now(), Nonce: proto.NewNonce()},
+		SessionID: sess.ID, ReqNonce: off.Nonce, SDP: sdp,
+	}
+	return proto.Seal(g.ID.Key, ans)
+}
+
+// HandleClose processes a signed session.close.
+func (r *RTC) HandleClose(env *proto.Envelope) error {
+	hdr, err := proto.PeekHeader(env)
+	if err != nil {
+		return ErrUnauthorized
+	}
+	pub, _, err := r.g.ACL.PublicKey(hdr.Device)
+	if err != nil {
+		return ErrUnauthorized
+	}
+	raw, err := proto.Open(pub, env)
+	if err != nil {
+		return ErrUnauthorized
+	}
+	var c proto.SessionClose
+	if err := json.Unmarshal(raw, &c); err != nil || c.Type != proto.TypeSessionClose || c.Gateway != r.g.ID.ID {
+		return ErrUnauthorized
+	}
+	if err := c.CheckFresh(time.Now()); err != nil || !r.g.nonces.Use(c.Device+"|"+c.Nonce) {
+		return ErrReplay
+	}
+	r.mu.Lock()
+	s, ok := r.sessions[c.SessionID]
+	r.mu.Unlock()
+	if !ok || s.Device != c.Device {
+		return nil
+	}
+	r.closeSession(s, "closed by device")
+	return nil
+}
+
+func (r *RTC) newSession(parent context.Context, dev *Device, off *proto.SessionOffer, ice []proto.ICEServer) (*Session, string, error) {
+	g := r.g
+	pc, err := r.api.NewPeerConnection(webrtc.Configuration{ICEServers: r.iceServers(ice), BundlePolicy: webrtc.BundlePolicyMaxBundle})
+	if err != nil {
+		return nil, "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), g.Cfg.SessionMax())
+	s := &Session{
+		ID: fmt.Sprintf("s%d-%s", r.seq.Add(1), proto.NewNonce()[:8]), Device: dev.ID, Camera: off.Camera, Stream: off.Stream,
+		Mode: off.Mode, Created: time.Now(), State: "new", pc: pc, cancel: cancel,
+	}
+	fail := func(err error) (*Session, string, error) {
+		cancel()
+		_ = pc.Close()
+		return nil, "", err
+	}
+	var track *webrtc.TrackLocalStaticSample
+	if off.Mode == proto.ModeLive || off.Mode == proto.ModePlayback {
+		track, err = webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeH264, ClockRate: 90000}, "video", "eclipse-"+off.Camera)
+		if err != nil {
+			return fail(err)
+		}
+		snd, err := pc.AddTrack(track)
+		if err != nil {
+			return fail(err)
+		}
+		go func() { // drain RTCP (PLI/NACK handled by interceptors)
+			buf := make([]byte, 1500)
+			for {
+				if _, _, err := snd.Read(buf); err != nil {
+					return
+				}
+			}
+		}()
+	}
+	if off.Mode == proto.ModeControl {
+		pc.OnDataChannel(func(dc *webrtc.DataChannel) {
+			if dc.Label() != "rpc" {
+				_ = dc.Close()
+				return
+			}
+			dc.OnMessage(func(msg webrtc.DataChannelMessage) {
+				resp := r.g.HandleRPC(dev.ID, msg.Data)
+				_ = dc.Send(resp)
+			})
+		})
+	}
+	pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
+		s.State = st.String()
+		switch st {
+		case webrtc.PeerConnectionStateFailed, webrtc.PeerConnectionStateClosed:
+			r.closeSession(s, "peer "+st.String())
+		}
+	})
+	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: off.SDP}); err != nil {
+		return fail(fmt.Errorf("bad offer: %w", err))
+	}
+	ans, err := pc.CreateAnswer(nil)
+	if err != nil {
+		return fail(err)
+	}
+	gather := webrtc.GatheringCompletePromise(pc)
+	if err := pc.SetLocalDescription(ans); err != nil {
+		return fail(err)
+	}
+	select {
+	case <-gather:
+	case <-time.After(8 * time.Second):
+		g.Log.Warn("ICE gathering timeout; answering with partial candidates")
+	case <-parent.Done():
+		return fail(parent.Err())
+	}
+	s.answered = time.Now()
+	r.mu.Lock()
+	r.sessions[s.ID] = s
+	r.mu.Unlock()
+	g.Events.Security("session_opened", dev.ID, off.Mode+" "+off.Camera+" "+off.Stream)
+
+	switch off.Mode {
+	case proto.ModeLive:
+		src, err := g.Source(off.Camera, off.Stream)
+		if err != nil {
+			r.closeSession(s, err.Error())
+			return nil, "", err
+		}
+		s.sub = src.Subscribe("webrtc:"+s.ID, false)
+		go r.pumpLive(ctx, s, track)
+	case proto.ModePlayback:
+		go r.pumpPlayback(ctx, s, track, off.Rec)
+	default:
+		go func() { <-ctx.Done(); r.closeSession(s, "session lifetime reached") }()
+	}
+	return s, pc.LocalDescription().SDP, nil
+}
+
+func (r *RTC) pumpLive(ctx context.Context, s *Session, track *webrtc.TrackLocalStaticSample) {
+	defer r.closeSession(s, "stream ended")
+	var last time.Duration
+	first := true
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case au, ok := <-s.sub.C:
+			if !ok {
+				return
+			}
+			dur := time.Second / 25
+			if !first && au.PTS > last && au.PTS-last < time.Second {
+				dur = au.PTS - last
+			}
+			last = au.PTS
+			data := media.AnnexB(au.NALUs)
+			if err := track.WriteSample(pmedia.Sample{Data: data, Duration: dur}); err != nil && !errors.Is(err, io.ErrClosedPipe) {
+				return
+			}
+			if first {
+				first = false
+				s.FirstMs = time.Since(s.answered).Milliseconds()
+			}
+			atomic.AddUint64(&s.Frames, 1)
+			atomic.AddUint64(&s.Bytes, uint64(len(data)))
+		}
+	}
+}
+
+func (r *RTC) pumpPlayback(ctx context.Context, s *Session, track *webrtc.TrackLocalStaticSample, recID string) {
+	defer r.closeSession(s, "playback ended")
+	parts := strings.SplitN(recID, "/", 2)
+	if len(parts) != 2 || parts[0] != s.Camera {
+		return
+	}
+	path, err := recording.Resolve(r.g.Cfg.RecordingsDir, recID)
+	if err != nil {
+		return
+	}
+	rd, err := recording.Open(path, r.g.RecKeys.Identity)
+	if err != nil {
+		r.g.Log.Warn("playback open failed", "rec", recID, "err", err.Error())
+		return
+	}
+	defer rd.Close()
+	r.g.Events.Security("recording_played", s.Device, recID)
+	start := time.Now()
+	var last time.Duration
+	first := true
+	for {
+		f, err := rd.Next()
+		if err != nil {
+			return
+		}
+		if wait := time.Until(start.Add(f.PTS)); wait > 0 {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+		}
+		dur := time.Second / 25
+		if !first && f.PTS > last && f.PTS-last < time.Second {
+			dur = f.PTS - last
+		}
+		last = f.PTS
+		if first {
+			first = false
+			s.FirstMs = time.Since(s.answered).Milliseconds()
+		}
+		if err := track.WriteSample(pmedia.Sample{Data: f.AnnexB, Duration: dur}); err != nil && !errors.Is(err, io.ErrClosedPipe) {
+			return
+		}
+		atomic.AddUint64(&s.Frames, 1)
+		atomic.AddUint64(&s.Bytes, uint64(len(f.AnnexB)))
+	}
+}
+
+func (r *RTC) closeSession(s *Session, reason string) {
+	s.once.Do(func() {
+		r.mu.Lock()
+		delete(r.sessions, s.ID)
+		r.mu.Unlock()
+		s.cancel()
+		if s.sub != nil {
+			s.sub.Close()
+		}
+		_ = s.pc.Close()
+		r.g.Log.Info("session closed", "sid", s.ID, "device", s.Device, "reason", reason)
+	})
+}
+
+// CloseDevice closes every session of a device (revocation / ACL change).
+func (r *RTC) CloseDevice(id, reason string) int {
+	r.mu.Lock()
+	var list []*Session
+	for _, s := range r.sessions {
+		if s.Device == id {
+			list = append(list, s)
+		}
+	}
+	r.mu.Unlock()
+	for _, s := range list {
+		r.closeSession(s, reason)
+	}
+	return len(list)
+}
+
+// CloseAll closes every session.
+func (r *RTC) CloseAll(reason string) {
+	r.mu.Lock()
+	list := make([]*Session, 0, len(r.sessions))
+	for _, s := range r.sessions {
+		list = append(list, s)
+	}
+	r.mu.Unlock()
+	for _, s := range list {
+		r.closeSession(s, reason)
+	}
+	if r.udp != nil {
+		_ = r.udp.Close()
+	}
+}
+
+// Sessions returns a snapshot of active sessions.
+func (r *RTC) Sessions() []Session {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]Session, 0, len(r.sessions))
+	for _, s := range r.sessions {
+		out = append(out, Session{ID: s.ID, Device: s.Device, Camera: s.Camera, Stream: s.Stream, Mode: s.Mode, Created: s.Created,
+			State: s.State, Frames: atomic.LoadUint64(&s.Frames), Bytes: atomic.LoadUint64(&s.Bytes), FirstMs: s.FirstMs})
+	}
+	return out
+}
+
+// Per-device and per-kind limits (supervisor finding F-10: gateway DoS / camera exhaustion).
+const (
+	maxSessionsPerDevice = 24
+	maxPlaybackSessions  = 4
+	maxMainPerDevice     = 4
+)
+
+func (r *RTC) checkLimits(dev string, off *proto.SessionOffer) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.sessions) >= r.g.Cfg.MaxSessions {
+		return ErrBusy
+	}
+	perDev, playback, mainDev := 0, 0, 0
+	for _, s := range r.sessions {
+		if s.Device == dev {
+			perDev++
+			if s.Mode == proto.ModeLive && s.Stream == "main" {
+				mainDev++
+			}
+		}
+		if s.Mode == proto.ModePlayback {
+			playback++
+		}
+	}
+	switch {
+	case perDev >= maxSessionsPerDevice:
+		return ErrBusy
+	case off.Mode == proto.ModePlayback && playback >= maxPlaybackSessions:
+		return ErrBusy
+	case off.Mode == proto.ModeLive && off.Stream == "main" && mainDev >= maxMainPerDevice:
+		return ErrBusy
+	}
+	return nil
+}
+
+// checkOfferSDP enforces that the offer's media sections match the authorised mode
+// (supervisor finding F-05): live/playback = exactly one video m-line receiving only,
+// control = exactly one application (data channel) m-line.
+func checkOfferSDP(mode, raw string) error {
+	var sd sdp.SessionDescription
+	if err := sd.UnmarshalString(raw); err != nil {
+		return errors.New("bad offer sdp")
+	}
+	video, app, other := 0, 0, 0
+	for _, m := range sd.MediaDescriptions {
+		switch m.MediaName.Media {
+		case "video":
+			video++
+			for _, a := range m.Attributes {
+				if a.Key == "sendrecv" || a.Key == "sendonly" {
+					return errors.New("offer must be recvonly")
+				}
+			}
+		case "application":
+			app++
+		default:
+			other++
+		}
+	}
+	switch mode {
+	case proto.ModeLive, proto.ModePlayback:
+		if video != 1 || app != 0 || other != 0 {
+			return errors.New("offer media does not match mode")
+		}
+	case proto.ModeControl:
+		if app != 1 || video != 0 || other != 0 {
+			return errors.New("offer media does not match mode")
+		}
+	}
+	return nil
+}

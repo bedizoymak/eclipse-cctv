@@ -1,0 +1,33 @@
+# secrets — never commit
+.env
+*.env.local
+secrets/
+**/admin.token
+**/*.key
+**/*.agekey
+**/camera_password*
+
+# build output
+services/bin/
+apps/web/dist/
+apps/tv/dist/
+apps/mobile/build/
+apps/mobile/.dart_tool/
+node_modules/
+coverage/
+
+# runtime data
+data/
+recordings/
+*.ecr.age
+*.part
+tests/e2e/.state/
+tests/e2e/test-results/
+playwright-report/
+
+# never commit real footage or frames
+*.mp4
+*.mkv
+*.h264
+*.jpg
+!reports/screenshots/*.png

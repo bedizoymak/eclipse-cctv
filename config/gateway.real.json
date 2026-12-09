@@ -1,0 +1,31 @@
+{
+  "cloud_url": "ws://cloud:18080/ws/gateway",
+  "ice_udp_port": 18555,
+  "ice_public_ips": ["127.0.0.1"],
+  "segment_seconds": 60,
+  "retention_hours": 24,
+  "retention_mb_per_camera": 512,
+  "max_sessions": 48,
+  "session_max_minutes": 60,
+  "health_interval_seconds": 30,
+  "cameras": [
+    {"id": "CAM-01", "name": "Camera 01", "host": "192.168.1.201", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-02", "name": "Camera 02", "host": "192.168.1.202", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-03", "name": "Camera 03", "host": "192.168.1.203", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-04", "name": "Camera 04", "host": "192.168.1.204", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-05", "name": "Camera 05", "host": "192.168.1.205", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-06", "name": "Camera 06", "host": "192.168.1.206", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-07", "name": "Camera 07", "host": "192.168.1.207", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-08", "name": "Camera 08", "host": "192.168.1.208", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-09", "name": "Camera 09", "host": "192.168.1.209", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-10", "name": "Camera 10", "host": "192.168.1.210", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-11", "name": "Camera 11", "host": "192.168.1.211", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-12", "name": "Camera 12", "host": "192.168.1.212", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-13", "name": "Camera 13", "host": "192.168.1.213", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-14", "name": "Camera 14", "host": "192.168.1.214", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-15", "name": "Camera 15", "host": "192.168.1.215", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-16", "name": "Camera 16", "host": "192.168.1.216", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-17", "name": "Camera 17", "host": "192.168.1.217", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false},
+    {"id": "CAM-18", "name": "Camera 18", "host": "192.168.1.218", "rtsp_port": 554, "onvif_port": 2020, "username": "admin123", "password_secret": "camera_password", "vendor": "TP-Link Tapo", "enabled": true, "record": false, "motion_events": false}
+  ]
+}
