@@ -1,0 +1,11 @@
+**/node_modules
+**/.git
+services/bin
+secrets
+data
+recordings
+reports
+tests/e2e/.state
+apps/mobile
+apps/tv/node_modules
+**/*.ecr.age

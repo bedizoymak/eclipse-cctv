@@ -1,0 +1,137 @@
+# Eclipse CCTV — local development / evaluation stack.
+# Isolated compose project "eclipse-cctv": own networks (explicit 10.88.x subnets that do not
+# overlap the camera LAN 192.168.1.0/24), own volumes, every port bound to 127.0.0.1 only.
+# Secrets: run scripts/init-secrets.ps1 first (creates ./secrets, gitignored).
+name: eclipse-cctv
+
+x-limits: &limits
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    <<: *limits
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: eclipse
+      POSTGRES_DB: eclipse
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: { backend: { ipv4_address: 10.88.1.5 } }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eclipse -d eclipse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy: { resources: { limits: { cpus: "1.0", memory: 512M } } }
+
+  cloud:
+    <<: *limits
+    build: { context: ., dockerfile: services/Dockerfile, target: cloud }
+    image: eclipse-cctv/cloud:dev
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      ECLIPSE_LISTEN: ":18080"
+      ECLIPSE_PUBLIC_ORIGIN: "http://localhost:18080"
+      ECLIPSE_RP_ID: "localhost"
+      ECLIPSE_COOKIE_SECURE: "false" # local http only; MUST be true behind TLS in production
+      ECLIPSE_STUN_URLS: "stun:127.0.0.1:18478"
+      ECLIPSE_TURN_URLS: "turn:127.0.0.1:18478?transport=udp,turn:127.0.0.1:18478?transport=tcp"
+    secrets: [database_url, turn_secret]
+    volumes: [clouddata:/data]
+    ports: ["127.0.0.1:18080:18080"]
+    networks:
+      backend: { ipv4_address: 10.88.1.10 }
+      edge: { ipv4_address: 10.88.2.10 }
+    deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
+
+  coturn:
+    <<: *limits
+    image: coturn/coturn:4.19.2
+    entrypoint: ["/bin/sh", "/entrypoint-eclipse.sh"]
+    volumes: ["./infrastructure/turn/entrypoint.sh:/entrypoint-eclipse.sh:ro"]
+    secrets: [turn_secret]
+    ports: ["127.0.0.1:18478:3478/udp", "127.0.0.1:18478:3478/tcp"]
+    networks: { edge: { ipv4_address: 10.88.2.20 } }
+    deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
+
+  # Gateway for SYNTHETIC cameras (the real-camera gateway runs natively on Windows on this
+  # server, see scripts/start-real-gateway.ps1 and KNOWN_ISSUES.md#docker-camera-routing).
+  gateway-sim:
+    <<: *limits
+    build: { context: ., dockerfile: services/Dockerfile, target: gateway }
+    image: eclipse-cctv/gateway:dev
+    depends_on: [cloud, simulator-rtsp]
+    environment:
+      ECLIPSE_GATEWAY_CONFIG: /config/gateway.sim.json
+      ECLIPSE_TURN_URLS: "turn:10.88.2.20:3478?transport=udp"
+      ECLIPSE_STUN_URLS: "stun:10.88.2.20:3478"
+    secrets: [sim_camera_password, wrong_password, enroll_token]
+    volumes:
+      - ./config/gateway.sim.json:/config/gateway.sim.json:ro
+      - gwsim-data:/data
+      - gwsim-keys:/keys
+      - gwsim-recordings:/recordings
+    ports: ["127.0.0.1:18555:18555/udp", "127.0.0.1:18081:18081/tcp"]
+    networks:
+      edge: { ipv4_address: 10.88.2.30 }
+      camlan: { ipv4_address: 10.88.3.2 }
+    deploy: { resources: { limits: { cpus: "2.0", memory: 512M } } }
+
+  simulator-rtsp:
+    <<: *limits
+    image: bluenviron/mediamtx:1.22.1
+    command: ["/mediamtx.yml"]
+    volumes: ["./secrets/mediamtx.yml:/mediamtx.yml:ro"]
+    networks: { camlan: { ipv4_address: 10.88.3.5 } }
+    deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
+
+  simulator-pub:
+    <<: *limits
+    image: linuxserver/ffmpeg:latest
+    entrypoint: ["/bin/sh", "/publish.sh"]
+    depends_on: [simulator-rtsp]
+    environment: { SIM_CAMERAS: "18", SIM_RTSP_HOST: "10.88.3.5" }
+    volumes: ["./simulator/publish.sh:/publish.sh:ro", "simclips:/clips"]
+    networks: { camlan: { ipv4_address: 10.88.3.10 } }
+    deploy: { resources: { limits: { cpus: "2.0", memory: 768M } } }
+
+  simulator-onvif:
+    <<: *limits
+    build: { context: ., dockerfile: services/Dockerfile, target: tools }
+    image: eclipse-cctv/tools:dev
+    entrypoint: ["/usr/local/bin/fakeonvif"]
+    environment: { SIM_CAMERAS: "18", SIM_BASE_PORT: "2001", SIM_RTSP_HOST: "simulator-rtsp", SIM_PASSWORD_FILE: /run/secrets/sim_camera_password }
+    secrets: [sim_camera_password]
+    networks: { camlan: { ipv4_address: 10.88.3.6 } }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 64M } } }
+
+networks:
+  backend:
+    internal: true
+    ipam: { config: [{ subnet: 10.88.1.0/24 }] }
+  edge:
+    ipam: { config: [{ subnet: 10.88.2.0/24 }] }
+  camlan:
+    internal: true
+    ipam: { config: [{ subnet: 10.88.3.0/24 }] }
+
+volumes:
+  pgdata:
+  clouddata:
+  gwsim-data:
+  gwsim-keys:
+  gwsim-recordings:
+  simclips:
+
+secrets:
+  db_password: { file: ./secrets/db_password }
+  database_url: { file: ./secrets/database_url }
+  turn_secret: { file: ./secrets/turn_secret }
+  sim_camera_password: { file: ./secrets/sim_camera_password }
+  wrong_password: { file: ./secrets/wrong_password }
+  enroll_token: { file: ./secrets/enroll_token }

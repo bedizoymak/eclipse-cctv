@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -52,6 +53,8 @@ type Session struct {
 	cancel   context.CancelFunc
 	once     sync.Once
 	answered time.Time
+	connected     chan struct{}
+	connectedOnce sync.Once
 }
 
 // NewRTC builds the Pion API: H.264 only, single UDP port (ICE mux) when configured.
@@ -61,7 +64,14 @@ func NewRTC(g *Gateway) (*RTC, error) {
 	se.SetICEMulticastDNSMode(ice.MulticastDNSModeDisabled)
 	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
 	if g.Cfg.ICEUDPPort > 0 {
-		udp, err := net.ListenUDP("udp4", &net.UDPAddr{Port: g.Cfg.ICEUDPPort})
+		var bind net.IP
+		if g.Cfg.ICEBindIP != "" {
+			bind = net.ParseIP(g.Cfg.ICEBindIP)
+			if bind != nil && bind.IsLoopback() {
+				se.SetIncludeLoopbackCandidate(true)
+			}
+		}
+		udp, err := net.ListenUDP("udp4", &net.UDPAddr{IP: bind, Port: g.Cfg.ICEUDPPort})
 		if err != nil {
 			return nil, fmt.Errorf("ice udp: %w", err)
 		}
@@ -110,9 +120,23 @@ func (r *RTC) iceServers(fromReq []proto.ICEServer) []webrtc.ICEServer {
 			src = *p
 		}
 	}
-	out := make([]webrtc.ICEServer, 0, len(src))
+	cfg := r.g.Cfg
+	out := make([]webrtc.ICEServer, 0, len(src)+1)
 	for _, s := range src {
-		out = append(out, webrtc.ICEServer{URLs: s.URLs, Username: s.Username, Credential: s.Credential})
+		urls := s.URLs
+		if s.Username == "" { // STUN entry
+			if len(cfg.STUNURLs) > 0 || len(cfg.TURNURLs) > 0 {
+				// The gateway's network view differs from the browser's (lab/NAT setups):
+				// unreachable STUN servers only stall ICE gathering.
+				continue
+			}
+		} else if len(cfg.TURNURLs) > 0 {
+			urls = cfg.TURNURLs
+		}
+		out = append(out, webrtc.ICEServer{URLs: urls, Username: s.Username, Credential: s.Credential})
+	}
+	if len(cfg.STUNURLs) > 0 {
+		out = append(out, webrtc.ICEServer{URLs: cfg.STUNURLs})
 	}
 	return out
 }
@@ -159,6 +183,10 @@ func (r *RTC) HandleOffer(ctx context.Context, env *proto.Envelope, ice []proto.
 	}
 	switch off.Mode {
 	case proto.ModeLive, proto.ModePlayback:
+		if c, ok := g.Cfg.Camera(off.Camera); !ok || !c.Enabled {
+			g.Events.Security("session_unknown_camera", dev.ID, "")
+			return nil, errors.New("unknown camera")
+		}
 		if !dev.MayView(off.Camera) {
 			g.Events.Security("camera_denied", dev.ID, off.Camera)
 			return nil, ErrUnauthorized
@@ -227,7 +255,7 @@ func (r *RTC) newSession(parent context.Context, dev *Device, off *proto.Session
 	ctx, cancel := context.WithTimeout(context.Background(), g.Cfg.SessionMax())
 	s := &Session{
 		ID: fmt.Sprintf("s%d-%s", r.seq.Add(1), proto.NewNonce()[:8]), Device: dev.ID, Camera: off.Camera, Stream: off.Stream,
-		Mode: off.Mode, Created: time.Now(), State: "new", pc: pc, cancel: cancel,
+		Mode: off.Mode, Created: time.Now(), State: "new", pc: pc, cancel: cancel, connected: make(chan struct{}),
 	}
 	fail := func(err error) (*Session, string, error) {
 		cancel()
@@ -268,6 +296,8 @@ func (r *RTC) newSession(parent context.Context, dev *Device, off *proto.Session
 	pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
 		s.State = st.String()
 		switch st {
+		case webrtc.PeerConnectionStateConnected:
+			s.connectedOnce.Do(func() { close(s.connected) })
 		case webrtc.PeerConnectionStateFailed, webrtc.PeerConnectionStateClosed:
 			r.closeSession(s, "peer "+st.String())
 		}
@@ -329,8 +359,14 @@ func (r *RTC) pumpLive(ctx context.Context, s *Session, track *webrtc.TrackLocal
 			if !first && au.PTS > last && au.PTS-last < time.Second {
 				dur = au.PTS - last
 			}
+			if au.Cached {
+				dur = time.Millisecond // fast-forward through the cached GOP
+			}
 			last = au.PTS
 			data := media.AnnexB(au.NALUs)
+			if latencySEI {
+				data = append(seiTimestamp(au.Recv), data...)
+			}
 			if err := track.WriteSample(pmedia.Sample{Data: data, Duration: dur}); err != nil && !errors.Is(err, io.ErrClosedPipe) {
 				return
 			}
@@ -348,10 +384,22 @@ func (r *RTC) pumpPlayback(ctx context.Context, s *Session, track *webrtc.TrackL
 	defer r.closeSession(s, "playback ended")
 	parts := strings.SplitN(recID, "/", 2)
 	if len(parts) != 2 || parts[0] != s.Camera {
+		r.g.Log.Warn("playback rejected: recording/camera mismatch", "rec", recID, "camera", s.Camera)
 		return
 	}
 	path, err := recording.Resolve(r.g.Cfg.RecordingsDir, recID)
 	if err != nil {
+		r.g.Log.Warn("playback rejected", "rec", recID, "err", err.Error())
+		return
+	}
+	// Recordings have no GOP cache: frames written before DTLS is up would be lost,
+	// so wait for the peer connection first.
+	select {
+	case <-s.connected:
+	case <-ctx.Done():
+		return
+	case <-time.After(20 * time.Second):
+		r.g.Log.Warn("playback peer never connected", "sid", s.ID)
 		return
 	}
 	rd, err := recording.Open(path, r.g.RecKeys.Identity)
@@ -367,6 +415,9 @@ func (r *RTC) pumpPlayback(ctx context.Context, s *Session, track *webrtc.TrackL
 	for {
 		f, err := rd.Next()
 		if err != nil {
+			if !errors.Is(err, io.EOF) {
+				r.g.Log.Warn("playback read failed", "rec", recID, "err", err.Error())
+			}
 			return
 		}
 		if wait := time.Until(start.Add(f.PTS)); wait > 0 {
@@ -522,4 +573,37 @@ func checkOfferSDP(mode, raw string) error {
 		}
 	}
 	return nil
+}
+// latencySEI enables an H.264 SEI (user_data_unregistered) carrying the gateway receive time,
+// used only by the benchmark probe to measure gateway-ingest → client latency. Browsers ignore it.
+var latencySEI = os.Getenv("ECLIPSE_LATENCY_SEI") == "1"
+
+// LatencySEIUUID identifies Eclipse latency SEI payloads.
+var LatencySEIUUID = [16]byte{0xec, 0x11, 0x9e, 0x5e, 0x1a, 0x7e, 0x4c, 0x79, 0x8a, 0x55, 0x0c, 0xc7, 0x1e, 0x55, 0xa1, 0x01}
+
+func seiTimestamp(t time.Time) []byte {
+	payload := make([]byte, 0, 24)
+	payload = append(payload, LatencySEIUUID[:]...)
+	ns := uint64(t.UnixNano())
+	for i := 7; i >= 0; i-- {
+		payload = append(payload, byte(ns>>(8*i)))
+	}
+	// emulation prevention is not needed for the UUID chosen, but the timestamp may contain 0x0000xx;
+	// apply it to be standards-compliant.
+	body := []byte{0x06, 0x05, byte(len(payload))}
+	zeros := 0
+	for _, b := range payload {
+		if zeros >= 2 && b <= 3 {
+			body = append(body, 3)
+			zeros = 0
+		}
+		body = append(body, b)
+		if b == 0 {
+			zeros++
+		} else {
+			zeros = 0
+		}
+	}
+	body = append(body, 0x80)
+	return append([]byte{0, 0, 0, 1}, body...)
 }

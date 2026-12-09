@@ -1,0 +1,28 @@
+# MediaMTX for SYNTHETIC cameras only. Rendered into secrets/mediamtx.yml by scripts/init-secrets.ps1.
+logLevel: warn
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: :8554
+rtmp: false
+hls: false
+webrtc: false
+srt: false
+api: false
+metrics: false
+playback: false
+authMethod: internal
+authInternalUsers:
+  # publisher container only (fixed IP on the isolated camlan network), no password
+  - user: any
+    pass:
+    ips: ['10.88.3.10/32']
+    permissions:
+      - action: publish
+  # gateway reads with the generated simulator password
+  - user: simuser
+    pass: sha256:__SIM_PASS_SHA256__
+    ips: ['10.88.3.0/24']
+    permissions:
+      - action: read
+paths:
+  all_others:

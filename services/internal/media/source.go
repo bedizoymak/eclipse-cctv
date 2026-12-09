@@ -30,6 +30,8 @@ type AccessUnit struct {
 	NALUs [][]byte
 	Key   bool      // IDR (SPS/PPS are prepended by the source)
 	Recv  time.Time // wall clock when completed
+	// Cached marks units replayed from the GOP cache to a new subscriber (fast start).
+	Cached bool
 }
 
 // State of a source.
@@ -103,6 +105,7 @@ type Source struct {
 	stats     Stats
 	sps, pps  []byte
 	lastKeyAt time.Duration
+	gop       []*AccessUnit // units since the last keyframe (fast start for new viewers)
 
 	// rolling rate window
 	winStart time.Time
@@ -140,6 +143,17 @@ func (s *Source) Subscribe(name string, pinned bool) *Subscriber {
 	s.subs[sub] = struct{}{}
 	if pinned {
 		s.pinned++
+	}
+	// Fast start: replay the current GOP (from the last keyframe) so a new viewer does not wait
+	// for the next IDR (Tapo cameras send one every ~3 s). Units are marked Cached so the
+	// WebRTC writer can compress their timing.
+	if !pinned && len(s.gop) > 0 && len(s.gop) < cap(sub.C)/2 {
+		for _, u := range s.gop {
+			cp := *u
+			cp.Cached = true
+			sub.C <- &cp
+		}
+		sub.waitKey = false
 	}
 	s.stats.Subscribers = len(s.subs)
 	if !s.running && !s.closed.Load() {
@@ -230,6 +244,9 @@ func (s *Source) run() {
 			s.mu.Unlock()
 			return
 		}
+		s.mu.Lock()
+		s.gop = nil // never replay frames from a previous upstream connection
+		s.mu.Unlock()
 		if errors.Is(err, errNoSubscribers) {
 			continue
 		}
@@ -500,6 +517,13 @@ func (s *Source) deliver(au [][]byte, pts time.Duration) bool {
 		s.winStart, s.winBytes, s.winFrame = now, 0, 0
 	}
 	unit := &AccessUnit{PTS: pts, NALUs: nalus, Key: key, Recv: now}
+	if key {
+		s.gop = append(s.gop[:0], unit)
+	} else if len(s.gop) > 0 && len(s.gop) < 400 {
+		s.gop = append(s.gop, unit)
+	} else {
+		s.gop = nil
+	}
 	for sub := range s.subs {
 		if sub.waitKey {
 			if !key {

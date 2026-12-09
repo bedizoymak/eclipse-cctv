@@ -86,12 +86,12 @@ func (g *Gateway) probeCamera(ctx context.Context, cam *CameraConfig, opt Invent
 	e.RTSPOpen, lat = tcpProbe(cam.Host, cam.RTSPPort, 3*time.Second)
 	e.TCPLatencyMs = lat.Milliseconds()
 	if cam.ONVIFPort > 0 {
-		e.ONVIFOpen, _ = tcpProbe(cam.Host, cam.ONVIFPort, 3*time.Second)
+		e.ONVIFOpen, _ = tcpProbe(cam.ONVIFAddr(), cam.ONVIFPort, 3*time.Second)
 	}
 	pw, perr := g.Cfg.ReadSecret(cam.PasswordSecret)
 	authFailed := false
 	if e.ONVIFOpen && perr == nil {
-		c := onvif.New(cam.Host, cam.ONVIFPort, cam.Username, pw)
+		c := onvif.New(cam.ONVIFAddr(), cam.ONVIFPort, cam.Username, pw)
 		if dt, err := c.SyncClock(ctx); err == nil && !dt.IsZero() {
 			e.ClockSkewS = time.Until(dt).Seconds()
 		}

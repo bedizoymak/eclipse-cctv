@@ -82,7 +82,7 @@ func (g *Gateway) healthLoop(ctx context.Context) {
 				rtsp, lat := tcpProbe(cam.Host, cam.RTSPPort, 2*time.Second)
 				onv := false
 				if cam.ONVIFPort > 0 {
-					onv, _ = tcpProbe(cam.Host, cam.ONVIFPort, 2*time.Second)
+					onv, _ = tcpProbe(cam.ONVIFAddr(), cam.ONVIFPort, 2*time.Second)
 				}
 				g.updateHealth(cam.ID, func(h *CameraHealth) {
 					if h.Online != rtsp || h.Since.IsZero() {
@@ -240,7 +240,7 @@ func (g *Gateway) motionSession(ctx context.Context, cam *CameraConfig) error {
 	if err != nil {
 		return err
 	}
-	c := onvif.New(cam.Host, cam.ONVIFPort, cam.Username, pw)
+	c := onvif.New(cam.ONVIFAddr(), cam.ONVIFPort, cam.Username, pw)
 	if _, err := c.SyncClock(ctx); err != nil {
 		return err
 	}

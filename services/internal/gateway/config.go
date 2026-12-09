@@ -30,6 +30,7 @@ type CameraConfig struct {
 	PasswordSecret string `json:"password_secret,omitempty"`
 	Vendor         string `json:"vendor,omitempty"`
 	Model          string `json:"model,omitempty"`
+	ONVIFHost      string `json:"onvif_host,omitempty"` // defaults to Host
 	Enabled        bool   `json:"enabled"`
 	Record         bool   `json:"record"`
 	RecordStream   string `json:"record_stream,omitempty"` // "sub" (default) | "main"
@@ -47,6 +48,9 @@ type Config struct {
 	CloudURL       string         `json:"cloud_url"` // ws(s)://host/ws/gateway
 	ICEUDPPort     int            `json:"ice_udp_port"`
 	ICEPublicIPs   []string       `json:"ice_public_ips"` // advertised host candidate IPs (NAT 1:1)
+	ICEBindIP      string         `json:"ice_bind_ip"`    // bind the ICE UDP port to this IP (e.g. 127.0.0.1 on a dev host)
+	TURNURLs       []string       `json:"turn_urls"`      // override TURN URLs received from the cloud (credentials kept)
+	STUNURLs       []string       `json:"stun_urls"`      // override STUN URLs; when TURN is overridden and this is empty, cloud STUN entries are dropped
 	LocalAPIAddr   string         `json:"local_api_addr"`
 	SegmentSeconds int            `json:"segment_seconds"`
 	RetentionHours int            `json:"retention_hours"`
@@ -93,6 +97,13 @@ func LoadConfig(path string) (*Config, error) {
 	envStr("ECLIPSE_RECORDINGS_DIR", &c.RecordingsDir)
 	envStr("ECLIPSE_SECRETS_DIR", &c.SecretsDir)
 	envStr("ECLIPSE_LOCAL_API_ADDR", &c.LocalAPIAddr)
+	envStr("ECLIPSE_ICE_BIND_IP", &c.ICEBindIP)
+	if v := os.Getenv("ECLIPSE_STUN_URLS"); v != "" {
+		c.STUNURLs = strings.Split(v, ",")
+	}
+	if v := os.Getenv("ECLIPSE_TURN_URLS"); v != "" {
+		c.TURNURLs = strings.Split(v, ",")
+	}
 	envInt("ECLIPSE_ICE_UDP_PORT", &c.ICEUDPPort)
 	envInt("ECLIPSE_SEGMENT_SECONDS", &c.SegmentSeconds)
 	envInt("ECLIPSE_MAX_SESSIONS", &c.MaxSessions)
@@ -201,3 +212,11 @@ func (c *Config) StreamURL(cam *CameraConfig, stream string) (string, error) {
 
 // SessionMax returns the maximum lifetime of one viewing session.
 func (c *Config) SessionMax() time.Duration { return time.Duration(c.SessionMaxMin) * time.Minute }
+
+// ONVIFAddr returns the host used for ONVIF.
+func (c *CameraConfig) ONVIFAddr() string {
+	if c.ONVIFHost != "" {
+		return c.ONVIFHost
+	}
+	return c.Host
+}

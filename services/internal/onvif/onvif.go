@@ -1,4 +1,4 @@
-// Package onvif is a minimal, read-only ONVIF Profile S/T client: device information,
+﻿// Package onvif is a minimal, read-only ONVIF Profile S/T client: device information,
 // capabilities, media profiles, stream URIs and PullPoint motion events.
 // It never calls Set*/Reboot/Factory*/PTZ-move operations.
 package onvif
@@ -267,7 +267,7 @@ func (c *Client) fixXAddr(x string) string {
 
 // Profile is a media profile with its video encoder configuration.
 type Profile struct {
-	Token      string  `json:"token"`
+	Token      string  `json:"profile_token"`
 	Name       string  `json:"name"`
 	Encoding   string  `json:"encoding"`
 	Width      int     `json:"width"`

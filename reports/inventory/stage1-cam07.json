@@ -1,0 +1,94 @@
+{
+  "cameras": [
+    {
+      "id": "CAM-07",
+      "ip": "192.168.1.207",
+      "probed_at": "2026-12-09T22:26:47.6887909Z",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "tcp_latency_ms": 1,
+      "onvif_auth": "ok",
+      "device": {
+        "manufacturer": "tp-link",
+        "model": "Tapo C530WS",
+        "firmware_version": "1.4.1 Build 260612 Rel.6255n",
+        "hardware_id": "2.0"
+      },
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "token": "***",
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "token": "***",
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "token": "***",
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "clock_skew_s": -11.6955466,
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 16.73357369655045,
+          "measured_bitrate_kbps": 1607.171248722974,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 78,
+          "frames": 135
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 16.67988921317166,
+          "measured_bitrate_kbps": 119.25848081523951,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 62,
+          "frames": 135
+        }
+      },
+      "probe_duration_ms": 16233
+    }
+  ],
+  "generated_at": "2026-12-09T22:27:03.9614964Z"
+}
