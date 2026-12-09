@@ -31,3 +31,6 @@ playwright-report/
 *.h264
 *.jpg
 !reports/screenshots/*.png
+
+# CGNAT lab generated secrets
+infrastructure/lab/.secrets/

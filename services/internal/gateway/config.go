@@ -50,6 +50,7 @@ type Config struct {
 	ICEPublicIPs   []string       `json:"ice_public_ips"` // advertised host candidate IPs (NAT 1:1)
 	ICEBindIP      string         `json:"ice_bind_ip"`    // bind the ICE UDP port to this IP (e.g. 127.0.0.1 on a dev host)
 	TURNURLs       []string       `json:"turn_urls"`      // override TURN URLs received from the cloud (credentials kept)
+	MaxMainPerDev  int            `json:"max_main_per_device"` // 0 = default (4); main streams per device (grids use sub)
 	STUNURLs       []string       `json:"stun_urls"`      // override STUN URLs; when TURN is overridden and this is empty, cloud STUN entries are dropped
 	LocalAPIAddr   string         `json:"local_api_addr"`
 	SegmentSeconds int            `json:"segment_seconds"`
@@ -98,6 +99,11 @@ func LoadConfig(path string) (*Config, error) {
 	envStr("ECLIPSE_SECRETS_DIR", &c.SecretsDir)
 	envStr("ECLIPSE_LOCAL_API_ADDR", &c.LocalAPIAddr)
 	envStr("ECLIPSE_ICE_BIND_IP", &c.ICEBindIP)
+	if v := os.Getenv("ECLIPSE_MAX_MAIN_PER_DEVICE"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 64 {
+			c.MaxMainPerDev = n
+		}
+	}
 	if v := os.Getenv("ECLIPSE_STUN_URLS"); v != "" {
 		c.STUNURLs = strings.Split(v, ",")
 	}
@@ -219,4 +225,11 @@ func (c *CameraConfig) ONVIFAddr() string {
 		return c.ONVIFHost
 	}
 	return c.Host
+}
+// MainPerDevice is the cap on concurrent live main-stream sessions per device.
+func (c *Config) MainPerDevice() int {
+	if c.MaxMainPerDev > 0 {
+		return c.MaxMainPerDev
+	}
+	return 4
 }

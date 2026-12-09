@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -220,13 +221,18 @@ func (s *Server) originCheck(h http.Handler) http.Handler {
 
 type limiterEntry struct {
 	l    *rate.Limiter
-	seen time.Time
+	seen atomic.Int64 // unix nanoseconds; written concurrently by request goroutines
 }
 
 func (s *Server) clientIP(r *http.Request) string {
 	if s.Cfg.TrustProxy {
+		// Use the right-most entry: it was appended by our own reverse proxy. Entries to its left
+		// are client-controlled and must not be trusted (rate limiting / audit IP spoofing).
 		if xf := r.Header.Get("X-Forwarded-For"); xf != "" {
-			return strings.TrimSpace(strings.Split(xf, ",")[0])
+			parts := strings.Split(xf, ",")
+			if ip := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(ip) != nil {
+				return ip
+			}
 		}
 	}
 	h, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -251,7 +257,7 @@ func (s *Server) allow(kind, key string) bool {
 		v, _ = s.limiters.LoadOrStore(k, &limiterEntry{l: rate.NewLimiter(cfg.r, cfg.b)})
 	}
 	e := v.(*limiterEntry)
-	e.seen = time.Now()
+	e.seen.Store(time.Now().UnixNano())
 	return e.l.Allow()
 }
 
@@ -276,7 +282,7 @@ func (s *Server) GC(ctx context.Context) {
 			return
 		case <-t.C:
 			s.limiters.Range(func(k, v any) bool {
-				if time.Since(v.(*limiterEntry).seen) > 10*time.Minute {
+				if time.Since(time.Unix(0, v.(*limiterEntry).seen.Load())) > 10*time.Minute {
 					s.limiters.Delete(k)
 				}
 				return true

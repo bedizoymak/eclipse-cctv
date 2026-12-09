@@ -532,7 +532,7 @@ func (r *RTC) checkLimits(dev string, off *proto.SessionOffer) error {
 		return ErrBusy
 	case off.Mode == proto.ModePlayback && playback >= maxPlaybackSessions:
 		return ErrBusy
-	case off.Mode == proto.ModeLive && off.Stream == "main" && mainDev >= maxMainPerDevice:
+	case off.Mode == proto.ModeLive && off.Stream == "main" && mainDev >= r.g.Cfg.MainPerDevice():
 		return ErrBusy
 	}
 	return nil
@@ -551,10 +551,17 @@ func checkOfferSDP(mode, raw string) error {
 		switch m.MediaName.Media {
 		case "video":
 			video++
+			recvonly := false
 			for _, a := range m.Attributes {
-				if a.Key == "sendrecv" || a.Key == "sendonly" {
+				switch a.Key {
+				case "sendrecv", "sendonly", "inactive":
 					return errors.New("offer must be recvonly")
+				case "recvonly":
+					recvonly = true
 				}
+			}
+			if !recvonly { // no direction attribute means sendrecv (RFC 3264)
+				return errors.New("offer must be recvonly")
 			}
 		case "application":
 			app++

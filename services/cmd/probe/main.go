@@ -52,6 +52,7 @@ func main() {
 	stream := fs.String("stream", "sub", "main|sub")
 	secs := fs.Int("secs", 20, "seconds to receive")
 	relay := fs.Bool("relay", false, "force TURN relay (iceTransportPolicy=relay)")
+	tamperMode := fs.String("tamper", "", "MITM simulation on the signed answer: sdp | sig | attacker-key (must be rejected)")
 	loop := fs.Bool("loopback", false, "allow loopback ICE candidates (single-host dev)")
 	out := fs.String("out", "", "write JSON result here")
 	stagger := fs.Duration("stagger", 150*time.Millisecond, "delay between session opens")
@@ -68,6 +69,7 @@ func main() {
 	}
 	c := client.New(*cloud, id)
 	c.AllowLoopback = *loop
+	tamper = tamperFunc(*tamperMode)
 	if *relay {
 		c.Policy = webrtc.ICETransportPolicyRelay
 	}
@@ -209,7 +211,7 @@ func runSessions(ctx context.Context, c *client.Client, gw string, cams []string
 			defer wg.Done()
 			r := SessionResult{Camera: cam}
 			t0 := time.Now()
-			s, err := c.Open(ctx, client.SessionOpts{Gateway: gw, Camera: cam, Stream: stream, Mode: mode, Rec: rec})
+			s, err := c.Open(ctx, client.SessionOpts{Gateway: gw, Camera: cam, Stream: stream, Mode: mode, Rec: rec, Tamper: tamper})
 			if err != nil {
 				r.Error = err.Error()
 				results[i] = r
@@ -332,4 +334,58 @@ func envOr(k, d string) string {
 func fatal(err error) {
 	fmt.Fprintln(os.Stderr, "error:", err)
 	os.Exit(1)
+}
+
+// tamper simulates a malicious cloud / network MITM rewriting the gateway's signed answer.
+var tamper func(*proto.Envelope)
+
+func tamperFunc(mode string) func(*proto.Envelope) {
+	switch mode {
+	case "":
+		return nil
+	case "sig": // corrupt the signature
+		return func(e *proto.Envelope) {
+			b := []byte(e.Sig)
+			if b[5] == 'A' {
+				b[5] = 'B'
+			} else {
+				b[5] = 'A'
+			}
+			e.Sig = string(b)
+		}
+	case "sdp", "attacker-key": // swap the DTLS fingerprint (attacker terminates DTLS); optionally re-sign
+		var attacker *proto.Identity
+		if mode == "attacker-key" {
+			attacker, _ = proto.NewIdentity(proto.PrefixGateway)
+		}
+		return func(e *proto.Envelope) {
+			raw, err := proto.UnB64(e.Payload)
+			if err != nil {
+				return
+			}
+			var m map[string]any
+			if json.Unmarshal(raw, &m) != nil {
+				return
+			}
+			if sdp, ok := m["sdp"].(string); ok {
+				i := strings.Index(sdp, "a=fingerprint:sha-256 ")
+				if i >= 0 {
+					j := i + len("a=fingerprint:sha-256 ")
+					sdp = sdp[:j] + "00" + sdp[j+2:]
+				}
+				m["sdp"] = sdp
+			}
+			raw, _ = json.Marshal(m)
+			if attacker != nil {
+				ne, err := proto.Seal(attacker.Key, m)
+				if err == nil {
+					*e = *ne
+				}
+				return
+			}
+			e.Payload = proto.B64(raw)
+		}
+	}
+	fatal(fmt.Errorf("unknown --tamper mode %q", mode))
+	return nil
 }

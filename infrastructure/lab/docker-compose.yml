@@ -1,0 +1,168 @@
+# Eclipse CCTV — CGNAT / double-NAT lab (synthetic video only).
+# Separate compose project "eclipse-cctv-lab"; every network is internal (no Internet, no host ports).
+#
+#   [cam-sim]--+                                            +--[cloud]  [coturn]  (simulated Internet
+#   [gateway]--+ lab_home 10.89.10/24                       |    10.89.0.10 .20     10.89.0/24)
+#              |                                            |
+#        [home-router] --- lab_cgnat 100.64.1/24 --- [cgnat-router] ------+
+#        NAT #1 (CPE)                                 NAT #2 (carrier)     |
+#                                                                          |
+#   [client]--- lab_remote 10.89.20/24 --- [remote-router] NAT ------------+
+#
+# The gateway has NO inbound port mapping anywhere: it only dials out (WebSocket to the cloud,
+# STUN/TURN, ICE). Routers run iptables in their own namespaces (NET_ADMIN inside the container only).
+name: eclipse-cctv-lab
+
+x-base: &base
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+
+x-router: &router
+  <<: *base
+  build: { context: ./router }
+  image: eclipse-cctv/lab-router:dev
+  cap_add: [NET_ADMIN]
+  sysctls: { net.ipv4.ip_forward: "1" }
+  deploy: { resources: { limits: { cpus: "0.5", memory: 64M } } }
+
+services:
+  postgres:
+    <<: *base
+    image: postgres:17-alpine
+    security_opt: ["no-new-privileges:true"]
+    environment: { POSTGRES_USER: eclipse, POSTGRES_DB: eclipse, POSTGRES_PASSWORD_FILE: /run/secrets/db_password }
+    secrets: [db_password]
+    tmpfs: [/var/lib/postgresql/data]
+    networks: { lab_db: { ipv4_address: 10.89.30.5 } }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U eclipse -d eclipse"], interval: 3s, timeout: 3s, retries: 30 }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 256M } } }
+
+  cloud:
+    <<: *base
+    image: eclipse-cctv/cloud:dev
+    security_opt: ["no-new-privileges:true"]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      ECLIPSE_LISTEN: ":18080"
+      ECLIPSE_PUBLIC_ORIGIN: "http://localhost:18080"
+      ECLIPSE_RP_ID: "localhost"
+      ECLIPSE_COOKIE_SECURE: "false"
+      ECLIPSE_STUN_URLS: "stun:10.89.0.20:3478"
+      ECLIPSE_TURN_URLS: "turn:10.89.0.20:3478?transport=udp,turn:10.89.0.20:3478?transport=tcp"
+    secrets: [database_url, turn_secret]
+    tmpfs: [/data]
+    networks:
+      lab_db: { ipv4_address: 10.89.30.10 }
+      lab_inet: { ipv4_address: 10.89.0.10 }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } }
+
+  coturn:
+    <<: *base
+    image: coturn/coturn:4.19.2
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["/bin/sh", "/entrypoint-eclipse.sh"]
+    environment:
+      TURN_ALLOWED_PEERS: "10.89.0.0-10.89.0.255"   # only the simulated public Internet
+    volumes: ["../turn/entrypoint.sh:/entrypoint-eclipse.sh:ro"]
+    secrets: [turn_secret]
+    networks: { lab_inet: { ipv4_address: 10.89.0.20 } }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 128M } } }
+
+  cgnat-router:
+    <<: *router
+    environment: { WAN_PREFIX: "10.89.0.", NAT_MODE: "${CGNAT_MODE:-cone}" }
+    networks:
+      lab_inet: { ipv4_address: 10.89.0.2 }
+      lab_cgnat: { ipv4_address: 100.64.1.2 }
+
+  home-router:
+    <<: *router
+    depends_on: [cgnat-router]
+    environment: { WAN_PREFIX: "100.64.1.", DEFAULT_VIA: "100.64.1.2", NAT_MODE: "${HOME_NAT_MODE:-cone}" }
+    networks:
+      lab_cgnat: { ipv4_address: 100.64.1.3 }
+      lab_home: { ipv4_address: 10.89.10.2 }
+
+  remote-router:
+    <<: *router
+    environment: { WAN_PREFIX: "10.89.0.", NAT_MODE: "${REMOTE_NAT_MODE:-cone}" }
+    networks:
+      lab_inet: { ipv4_address: 10.89.0.3 }
+      lab_remote: { ipv4_address: 10.89.20.2 }
+
+  # Network namespace of the home gateway (only sets the default route; the gateway itself
+  # runs unprivileged in this namespace).
+  home-ns:
+    <<: *router
+    depends_on: [home-router]
+    sysctls: {}
+    environment: { ROLE: host, DEFAULT_VIA: "10.89.10.2" }
+    networks: { lab_home: { ipv4_address: 10.89.10.10 } }
+
+  gateway:
+    <<: *base
+    image: eclipse-cctv/gateway:dev
+    security_opt: ["no-new-privileges:true"]
+    network_mode: "service:home-ns"
+    depends_on: [home-ns, cam-sim]
+    environment:
+      ECLIPSE_GATEWAY_CONFIG: /config/gateway.lab.json
+      ECLIPSE_SECRETS_DIR: /run/secrets
+    secrets: [cam_password, enroll_token]
+    volumes: ["./gateway.lab.json:/config/gateway.lab.json:ro"]
+    tmpfs: [/data, /keys, /recordings]
+    deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
+
+  cam-sim:
+    <<: *base
+    image: bluenviron/mediamtx:1.22.1
+    command: ["/mediamtx.yml"]
+    volumes: ["./.secrets/mediamtx.yml:/mediamtx.yml:ro"]
+    networks: { lab_home: { ipv4_address: 10.89.10.20 } }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 128M } } }
+
+  cam-pub:
+    <<: *base
+    image: linuxserver/ffmpeg:latest
+    entrypoint: ["/bin/sh", "/publish.sh"]
+    depends_on: [cam-sim]
+    environment: { SIM_CAMERAS: "2", SIM_RTSP_HOST: "10.89.10.20" }
+    volumes: ["../../simulator/publish.sh:/publish.sh:ro", "simclips:/clips"]
+    networks: { lab_home: { ipv4_address: 10.89.10.21 } }
+    deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
+
+  remote-ns:
+    <<: *router
+    depends_on: [remote-router]
+    sysctls: {}
+    environment: { ROLE: host, DEFAULT_VIA: "10.89.20.2" }
+    networks: { lab_remote: { ipv4_address: 10.89.20.10 } }
+
+  # Remote viewer (headless probe client) behind its own NAT.
+  client:
+    <<: *base
+    image: eclipse-cctv/tools:dev
+    security_opt: ["no-new-privileges:true"]
+    network_mode: "service:remote-ns"
+    depends_on: [remote-ns]
+    entrypoint: ["/bin/sh", "-c", "trap 'exit 0' TERM; while true; do sleep 3600 & wait $$!; done"]
+    environment: { ECLIPSE_CLOUD: "http://10.89.0.10:18080", ECLIPSE_ORIGIN: "http://localhost:18080" }
+    tmpfs: [/state:uid=10001,gid=10001]
+    deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
+
+networks:
+  lab_inet:   { internal: true, ipam: { config: [{ subnet: 10.89.0.0/24 }] } }
+  lab_cgnat:  { internal: true, ipam: { config: [{ subnet: 100.64.1.0/24 }] } }
+  lab_home:   { internal: true, ipam: { config: [{ subnet: 10.89.10.0/24 }] } }
+  lab_remote: { internal: true, ipam: { config: [{ subnet: 10.89.20.0/24 }] } }
+  lab_db:     { internal: true, ipam: { config: [{ subnet: 10.89.30.0/24 }] } }
+
+volumes:
+  simclips: { external: true, name: eclipse-cctv_simclips }
+
+secrets:
+  db_password:   { file: ./.secrets/db_password }
+  database_url:  { file: ./.secrets/database_url }
+  turn_secret:   { file: ./.secrets/turn_secret }
+  cam_password:  { file: ./.secrets/cam_password }
+  enroll_token:  { file: ./.secrets/enroll_token }

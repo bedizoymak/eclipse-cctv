@@ -395,7 +395,7 @@ func (s *Server) handleSignal(kind string) http.HandlerFunc {
 
 func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
-	rows, err := s.Store.DB.Query(r.Context(), `SELECT id, at, actor, action, target, detail, ip FROM audit_log WHERE account_id=$1 OR account_id IS NULL ORDER BY id DESC LIMIT 300`, p.User.AccountID)
+	rows, err := s.Store.DB.Query(r.Context(), `SELECT id, at, actor, action, target, detail, ip FROM audit_log WHERE account_id=$1 ORDER BY id DESC LIMIT 300`, p.User.AccountID)
 	if err != nil {
 		writeErr(w, 500, "db")
 		return

@@ -1,0 +1,1480 @@
+{
+  "generated_at": "2026-12-09T22:28:38.8719413Z",
+  "source": "gateway inventory (read-only ONVIF + RTSP DESCRIBE/PLAY, 6 s per stream)",
+  "subnet": "192.168.1.0/24",
+  "credential_source": "vault entry \"kamera\" (TAPO_CAMERA_PASSWORD); never stored in this file",
+  "cameras": [
+    {
+      "id": "CAM-01",
+      "ip": "192.168.1.201",
+      "manufacturer": "tp-link",
+      "model": "Tapo C310",
+      "firmware": "1.9.2 Build 260519 Rel.13997n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.2,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2304,
+          "height": 1296,
+          "frame_rate": 15,
+          "bitrate_kbps": 2048,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2304,
+          "height": 1296,
+          "measured_fps": 15.11,
+          "measured_bitrate_kbps": 141.59,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 90,
+          "frames": 92
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 15.09,
+          "measured_bitrate_kbps": 29.37,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 50,
+          "frames": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-02",
+      "ip": "192.168.1.202",
+      "manufacturer": "tp-link",
+      "model": "Tapo C310",
+      "firmware": "1.9.2 Build 260519 Rel.13997n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.2,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2304,
+          "height": 1296,
+          "frame_rate": 15,
+          "bitrate_kbps": 2048,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2304,
+          "height": 1296,
+          "measured_fps": 14.93,
+          "measured_bitrate_kbps": 134.58,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 101,
+          "frames": 91
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 15.1,
+          "measured_bitrate_kbps": 26.95,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 98,
+          "frames": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-03",
+      "ip": "192.168.1.203",
+      "manufacturer": "tp-link",
+      "model": "Tapo C310",
+      "firmware": "1.9.2 Build 260519 Rel.13997n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.2,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2304,
+          "height": 1296,
+          "frame_rate": 15,
+          "bitrate_kbps": 2048,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2304,
+          "height": 1296,
+          "measured_fps": 14.99,
+          "measured_bitrate_kbps": 183.1,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 129,
+          "frames": 92
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 14.95,
+          "measured_bitrate_kbps": 41.87,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 48,
+          "frames": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-04",
+      "ip": "192.168.1.204",
+      "manufacturer": "tp-link",
+      "model": "Tapo C310",
+      "firmware": "1.9.2 Build 260519 Rel.13997n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.2,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2304,
+          "height": 1296,
+          "frame_rate": 15,
+          "bitrate_kbps": 2048,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2304,
+          "height": 1296,
+          "measured_fps": 15.1,
+          "measured_bitrate_kbps": 103.18,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 140,
+          "frames": 92
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 15.11,
+          "measured_bitrate_kbps": 21.34,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 59,
+          "frames": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-05",
+      "ip": "192.168.1.205",
+      "manufacturer": "tp-link",
+      "model": "Tapo C310",
+      "firmware": "1.9.2 Build 260519 Rel.13997n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.3,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2304,
+          "height": 1296,
+          "frame_rate": 15,
+          "bitrate_kbps": 2048,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2304,
+          "height": 1296,
+          "measured_fps": 15.12,
+          "measured_bitrate_kbps": 161.02,
+          "gop_ms": 2010,
+          "connect_to_first_keyframe_ms": 165,
+          "frames": 92
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 15.0,
+          "measured_bitrate_kbps": 37.23,
+          "gop_ms": 1960,
+          "connect_to_first_keyframe_ms": 60,
+          "frames": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-06",
+      "ip": "192.168.1.206",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.2,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 14.33,
+          "measured_bitrate_kbps": 814.84,
+          "connect_to_first_keyframe_ms": 103,
+          "frames": 88
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 14.29,
+          "measured_bitrate_kbps": 117.06,
+          "connect_to_first_keyframe_ms": 71,
+          "frames": 87
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-07",
+      "ip": "192.168.1.207",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.5,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 16.66,
+          "measured_bitrate_kbps": 1578.79,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 73,
+          "frames": 101
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 16.66,
+          "measured_bitrate_kbps": 126.86,
+          "gop_ms": 3000,
+          "connect_to_first_keyframe_ms": 32,
+          "frames": 101
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-08",
+      "ip": "192.168.1.208",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.1,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 20.11,
+          "measured_bitrate_kbps": 1305.61,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 72,
+          "frames": 122
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 20.01,
+          "measured_bitrate_kbps": 48.75,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 51,
+          "frames": 122
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-09",
+      "ip": "192.168.1.209",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.2,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 16.73,
+          "measured_bitrate_kbps": 1520.07,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 75,
+          "frames": 102
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 16.69,
+          "measured_bitrate_kbps": 116.35,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 66,
+          "frames": 102
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-10",
+      "ip": "192.168.1.210",
+      "manufacturer": "tp-link",
+      "model": "Tapo C320WS",
+      "firmware": "1.6.6 Build 260917 Rel.81089n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.6,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2560,
+          "height": 1440,
+          "frame_rate": 15,
+          "bitrate_kbps": 1536,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2560,
+          "height": 1440,
+          "measured_fps": 15.09,
+          "measured_bitrate_kbps": 461.67,
+          "gop_ms": 2000,
+          "connect_to_first_keyframe_ms": 90,
+          "frames": 92
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 15.05,
+          "measured_bitrate_kbps": 45.86,
+          "gop_ms": 2000,
+          "connect_to_first_keyframe_ms": 103,
+          "frames": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-11",
+      "ip": "192.168.1.211",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.3,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 20.08,
+          "measured_bitrate_kbps": 1413.71,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 87,
+          "frames": 122
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 20.01,
+          "measured_bitrate_kbps": 79.68,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 51,
+          "frames": 122
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-12",
+      "ip": "192.168.1.212",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.5,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 20.08,
+          "measured_bitrate_kbps": 1322.48,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 105,
+          "frames": 122
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 20.01,
+          "measured_bitrate_kbps": 108.26,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 52,
+          "frames": 122
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-13",
+      "ip": "192.168.1.213",
+      "manufacturer": "tp-link",
+      "model": "Tapo C320WS",
+      "firmware": "1.6.6 Build 260917 Rel.81089n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -12.9,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2560,
+          "height": 1440,
+          "frame_rate": 15,
+          "bitrate_kbps": 1536,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2560,
+          "height": 1440,
+          "measured_fps": 14.99,
+          "measured_bitrate_kbps": 273.89,
+          "gop_ms": 2000,
+          "connect_to_first_keyframe_ms": 75,
+          "frames": 91
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 15.05,
+          "measured_bitrate_kbps": 30.09,
+          "gop_ms": 2000,
+          "connect_to_first_keyframe_ms": 90,
+          "frames": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-14",
+      "ip": "192.168.1.214",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.6,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 16.74,
+          "measured_bitrate_kbps": 1359.93,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 114,
+          "frames": 102
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 16.68,
+          "measured_bitrate_kbps": 104.38,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 63,
+          "frames": 102
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-15",
+      "ip": "192.168.1.215",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.8,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 14.33,
+          "measured_bitrate_kbps": 1000.87,
+          "connect_to_first_keyframe_ms": 120,
+          "frames": 88
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 14.3,
+          "measured_bitrate_kbps": 133.25,
+          "connect_to_first_keyframe_ms": 77,
+          "frames": 87
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-16",
+      "ip": "192.168.1.216",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.9,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 20.13,
+          "measured_bitrate_kbps": 1245.31,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 104,
+          "frames": 122
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 19.97,
+          "measured_bitrate_kbps": 37.46,
+          "gop_ms": 2500,
+          "connect_to_first_keyframe_ms": 50,
+          "frames": 121
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-17",
+      "ip": "192.168.1.217",
+      "manufacturer": "tp-link",
+      "model": "Tapo C320WS",
+      "firmware": "1.6.6 Build 260917 Rel.81089n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.1,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": false,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2560,
+          "height": 1440,
+          "frame_rate": 15,
+          "bitrate_kbps": 1536,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 15,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2560,
+          "height": 1440,
+          "measured_fps": 15.0,
+          "measured_bitrate_kbps": 556.44,
+          "gop_ms": 2000,
+          "connect_to_first_keyframe_ms": 98,
+          "frames": 91
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 15.0,
+          "measured_bitrate_kbps": 73.49,
+          "gop_ms": 2000,
+          "connect_to_first_keyframe_ms": 76,
+          "frames": 91
+        }
+      },
+      "error": null
+    },
+    {
+      "id": "CAM-18",
+      "ip": "192.168.1.218",
+      "manufacturer": "tp-link",
+      "model": "Tapo C530WS",
+      "firmware": "1.4.1 Build 260612 Rel.6255n",
+      "hardware": "2.0",
+      "rtsp_port_open": true,
+      "onvif_port_open": true,
+      "onvif_auth": "ok",
+      "clock_skew_s": -11.6,
+      "capabilities": {
+        "media": true,
+        "events": true,
+        "ptz": true,
+        "imaging": true,
+        "analytics": true,
+        "pullpoint": true,
+        "rtp_rtsp_tcp": true
+      },
+      "profiles": [
+        {
+          "name": "mainStream",
+          "encoding": "H264",
+          "width": 2880,
+          "height": 1620,
+          "frame_rate": 25,
+          "bitrate_kbps": 3584,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream1"
+        },
+        {
+          "name": "minorStream",
+          "encoding": "H264",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 25,
+          "bitrate_kbps": 256,
+          "gov_length": 25,
+          "h264_profile": "Main",
+          "stream_path": "/stream2"
+        },
+        {
+          "name": "jpegStream",
+          "encoding": "JPEG",
+          "width": 640,
+          "height": 360,
+          "frame_rate": 1,
+          "bitrate_kbps": 512,
+          "gov_length": 0,
+          "stream_path": "/stream8"
+        }
+      ],
+      "streams": {
+        "main": {
+          "path": "/stream1",
+          "status": "ok",
+          "codec": "H264",
+          "width": 2880,
+          "height": 1620,
+          "measured_fps": 16.76,
+          "measured_bitrate_kbps": 1628.1,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 98,
+          "frames": 102
+        },
+        "sub": {
+          "path": "/stream2",
+          "status": "ok",
+          "codec": "H264",
+          "width": 640,
+          "height": 360,
+          "measured_fps": 16.68,
+          "measured_bitrate_kbps": 146.86,
+          "gop_ms": 2999,
+          "connect_to_first_keyframe_ms": 61,
+          "frames": 102
+        }
+      },
+      "error": null
+    }
+  ]
+}

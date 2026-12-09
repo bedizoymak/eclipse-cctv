@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "notes": [
+    "TEST KEYS ONLY. d = SHA-256('eclipse-test-vector-key\\n' + label).",
+    "id = prefix + lowercase(base32-nopad(SHA-256(spki_der)))[:32].",
+    "envelope.sig = P1363 r||s ECDSA-P256-SHA256 over 'eclipse-env-v1\\n' || base64url-decode(envelope.payload).",
+    "pair proof = HMAC-SHA256(secret, 'eclipse-pair-v1\\n' || gw || '\\n' || dev || '\\n' || spki_der || '\\n' || nonce).",
+    "pairing code = 'EC1.' + gw_id + '.' + lowercase(base32-nopad(secret)).",
+    "auth messages: 'eclipse-gw-auth-v1\\n'|'eclipse-dev-auth-v1\\n' + nonce + '\\n' + id + '\\n' + decimal(ts).",
+    "Verifiers MUST verify the signature over the exact payload bytes before parsing JSON."
+  ],
+  "keys": [
+    {
+      "label": "gateway",
+      "prefix": "gw_",
+      "pkcs8_b64": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgVhoPI1AdXRfndYRb/ww5h7s035znY/X001S/kUTvNF+hRANCAASY1O7oQ028nIiFC9WhfPiHSYrAvVBjvFgyG3vBDv169+g289Rja7Wujo2zAe2XMV9e5hUX4H1Hw0KvOxaqdWFy",
+      "spki_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmNTu6ENNvJyIhQvVoXz4h0mKwL1QY7xYMht7wQ79evfoNvPUY2u1ro6NswHtlzFfXuYVF-B9R8NCrzsWqnVhcg",
+      "id": "gw_xsuiyf3yhh5sf4sgzaxrvylzwyjfnib3",
+      "d_hex": "561a0f23501d5d17e775845bff0c3987bb34df9ce763f5f4d354bf9144ef345f"
+    },
+    {
+      "label": "device",
+      "prefix": "dev_",
+      "pkcs8_b64": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgXOPyllzgsekI2J1RM5mnedX3QnjOZY5fZQbiZy4AI3OhRANCAATrz8MSMV4wIzgDoCcS0lU7U+EBT/tF5FvOSv3byygYIDb7qGeoQqrPGrsUukQHoJLOYgb6JmlV0FJXyWf14tWe",
+      "spki_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE68_DEjFeMCM4A6AnEtJVO1PhAU_7ReRbzkr928soGCA2-6hnqEKqzxq7FLpEB6CSzmIG-iZpVdBSV8ln9eLVng",
+      "id": "dev_oog47ciqoweixpjiens4dmgzkqdck6ze",
+      "d_hex": "5ce3f2965ce0b1e908d89d513399a779d5f74278ce658e5f6506e2672e002373"
+    }
+  ],
+  "envelopes": [
+    {
+      "comment": "session offer signed by device",
+      "signer": "device",
+      "payload_text": "{\"type\":\"session.offer\",\"gw\":\"gw_xsuiyf3yhh5sf4sgzaxrvylzwyjfnib3\",\"dev\":\"dev_oog47ciqoweixpjiens4dmgzkqdck6ze\",\"ts\":1796850000000,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw\",\"cam\":\"CAM-01\",\"stream\":\"sub\",\"mode\":\"live\",\"sdp\":\"v=0\\r\\no=- 1 1 IN IP4 0.0.0.0\\r\\n\"}",
+      "envelope": {
+        "payload": "eyJ0eXBlIjoic2Vzc2lvbi5vZmZlciIsImd3IjoiZ3dfeHN1aXlmM3loaDVzZjRzZ3pheHJ2eWx6d3lqZm5pYjMiLCJkZXYiOiJkZXZfb29nNDdjaXFvd2VpeHBqaWVuczRkbWd6a3FkY2s2emUiLCJ0cyI6MTc5Njg1MDAwMDAwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiY2FtIjoiQ0FNLTAxIiwic3RyZWFtIjoic3ViIiwibW9kZSI6ImxpdmUiLCJzZHAiOiJ2PTBcclxubz0tIDEgMSBJTiBJUDQgMC4wLjAuMFxyXG4ifQ",
+        "sig": "5D7OGsJruXtrMJIK5yMLu1x3j28DzfFlynDmc2DAhonBCeA7PrkLwFTH9NXGKHsUDsG3sgdnZRKPHCJxqu1uiQ"
+      },
+      "signing_input_b64url": "ZWNsaXBzZS1lbnYtdjEKeyJ0eXBlIjoic2Vzc2lvbi5vZmZlciIsImd3IjoiZ3dfeHN1aXlmM3loaDVzZjRzZ3pheHJ2eWx6d3lqZm5pYjMiLCJkZXYiOiJkZXZfb29nNDdjaXFvd2VpeHBqaWVuczRkbWd6a3FkY2s2emUiLCJ0cyI6MTc5Njg1MDAwMDAwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiY2FtIjoiQ0FNLTAxIiwic3RyZWFtIjoic3ViIiwibW9kZSI6ImxpdmUiLCJzZHAiOiJ2PTBcclxubz0tIDEgMSBJTiBJUDQgMC4wLjAuMFxyXG4ifQ"
+    },
+    {
+      "comment": "session answer signed by gateway",
+      "signer": "gateway",
+      "payload_text": "{\"type\":\"session.answer\",\"gw\":\"gw_xsuiyf3yhh5sf4sgzaxrvylzwyjfnib3\",\"dev\":\"dev_oog47ciqoweixpjiens4dmgzkqdck6ze\",\"ts\":1796850000100,\"nonce\":\"EBESExQVFhcYGRobHB0eHw\",\"sid\":\"s1-test\",\"req_nonce\":\"AAECAwQFBgcICQoLDA0ODw\",\"sdp\":\"v=0\\r\\n\"}",
+      "envelope": {
+        "payload": "eyJ0eXBlIjoic2Vzc2lvbi5hbnN3ZXIiLCJndyI6Imd3X3hzdWl5ZjN5aGg1c2Y0c2d6YXhydnlsend5amZuaWIzIiwiZGV2IjoiZGV2X29vZzQ3Y2lxb3dlaXhwamllbnM0ZG1nemtxZGNrNnplIiwidHMiOjE3OTY4NTAwMDAxMDAsIm5vbmNlIjoiRUJFU0V4UVZGaGNZR1JvYkhCMGVIdyIsInNpZCI6InMxLXRlc3QiLCJyZXFfbm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3Iiwic2RwIjoidj0wXHJcbiJ9",
+        "sig": "Ymwkafoo9Q-vHEUUCqGsfQDct-dsQmXunUj2XFuYfbnuM8TtSGWam-Uk6cgA9kDluTc4xX_FKYS_1g4No-4z9w"
+      },
+      "signing_input_b64url": "ZWNsaXBzZS1lbnYtdjEKeyJ0eXBlIjoic2Vzc2lvbi5hbnN3ZXIiLCJndyI6Imd3X3hzdWl5ZjN5aGg1c2Y0c2d6YXhydnlsend5amZuaWIzIiwiZGV2IjoiZGV2X29vZzQ3Y2lxb3dlaXhwamllbnM0ZG1nemtxZGNrNnplIiwidHMiOjE3OTY4NTAwMDAxMDAsIm5vbmNlIjoiRUJFU0V4UVZGaGNZR1JvYkhCMGVIdyIsInNpZCI6InMxLXRlc3QiLCJyZXFfbm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3Iiwic2RwIjoidj0wXHJcbiJ9"
+    },
+    {
+      "comment": "non-ASCII payload: the signature covers the raw bytes, do not re-serialize",
+      "signer": "device",
+      "payload_text": "{\"dev\":\"dev_oog47ciqoweixpjiens4dmgzkqdck6ze\",\"nonce\":\"ICEiIyQlJicoKSorLC0uLw\",\"note\":\"Kamera ğüşiöç \\u003c\\u0026\\u003e \\u2028\",\"ts\":1796850000200,\"type\":\"rpc.request\"}",
+      "envelope": {
+        "payload": "eyJkZXYiOiJkZXZfb29nNDdjaXFvd2VpeHBqaWVuczRkbWd6a3FkY2s2emUiLCJub25jZSI6IklDRWlJeVFsSmljb0tTb3JMQzB1THciLCJub3RlIjoiS2FtZXJhIMSfw7zFn2nDtsOnIFx1MDAzY1x1MDAyNlx1MDAzZSBcdTIwMjgiLCJ0cyI6MTc5Njg1MDAwMDIwMCwidHlwZSI6InJwYy5yZXF1ZXN0In0",
+        "sig": "G-l_srV2bhmM4jGfmjo2nxWsFqKdHIGszF1l67nNlQRElJparhgbnOe6dw6Zx-ouTtaGNGujnBl9DLecbWuYYg"
+      },
+      "signing_input_b64url": "ZWNsaXBzZS1lbnYtdjEKeyJkZXYiOiJkZXZfb29nNDdjaXFvd2VpeHBqaWVuczRkbWd6a3FkY2s2emUiLCJub25jZSI6IklDRWlJeVFsSmljb0tTb3JMQzB1THciLCJub3RlIjoiS2FtZXJhIMSfw7zFn2nDtsOnIFx1MDAzY1x1MDAyNlx1MDAzZSBcdTIwMjgiLCJ0cyI6MTc5Njg1MDAwMDIwMCwidHlwZSI6InJwYy5yZXF1ZXN0In0"
+    }
+  ],
+  "bad_envelopes": [
+    {
+      "comment": "payload modified after signing (whitespace) -\u003e must reject",
+      "signer": "device",
+      "payload_text": "",
+      "envelope": {
+        "payload": "eyJ0eXBlIjoic2Vzc2lvbi5vZmZlciIsImd3IjoiZ3dfeHN1aXlmM3loaDVzZjRzZ3pheHJ2eWx6d3lqZm5pYjMiLCJkZXYiOiJkZXZfb29nNDdjaXFvd2VpeHBqaWVuczRkbWd6a3FkY2s2emUiLCJ0cyI6MTc5Njg1MDAwMDAwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiY2FtIjoiQ0FNLTAxIiwic3RyZWFtIjoic3ViIiwibW9kZSI6ImxpdmUiLCJzZHAiOiJ2PTBcclxubz0tIDEgMSBJTiBJUDQgMC4wLjAuMFxyXG4gfQ",
+        "sig": "5D7OGsJruXtrMJIK5yMLu1x3j28DzfFlynDmc2DAhonBCeA7PrkLwFTH9NXGKHsUDsG3sgdnZRKPHCJxqu1uiQ"
+      },
+      "signing_input_b64url": ""
+    },
+    {
+      "comment": "valid device signature checked against gateway key -\u003e must reject",
+      "signer": "gateway",
+      "payload_text": "",
+      "envelope": {
+        "payload": "eyJ0eXBlIjoic2Vzc2lvbi5vZmZlciIsImd3IjoiZ3dfeHN1aXlmM3loaDVzZjRzZ3pheHJ2eWx6d3lqZm5pYjMiLCJkZXYiOiJkZXZfb29nNDdjaXFvd2VpeHBqaWVuczRkbWd6a3FkY2s2emUiLCJ0cyI6MTc5Njg1MDAwMDAwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiY2FtIjoiQ0FNLTAxIiwic3RyZWFtIjoic3ViIiwibW9kZSI6ImxpdmUiLCJzZHAiOiJ2PTBcclxubz0tIDEgMSBJTiBJUDQgMC4wLjAuMFxyXG4ifQ",
+        "sig": "5D7OGsJruXtrMJIK5yMLu1x3j28DzfFlynDmc2DAhonBCeA7PrkLwFTH9NXGKHsUDsG3sgdnZRKPHCJxqu1uiQ"
+      },
+      "signing_input_b64url": ""
+    }
+  ],
+  "pair": {
+    "secret_b64url": "ABEiM0RVZneImaq7zN3u_w",
+    "code": "EC1.gw_xsuiyf3yhh5sf4sgzaxrvylzwyjfnib3.aaisem2ekvthpcezvk54zxpo74",
+    "gateway_id": "gw_xsuiyf3yhh5sf4sgzaxrvylzwyjfnib3",
+    "device_id": "dev_oog47ciqoweixpjiens4dmgzkqdck6ze",
+    "device_spki_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE68_DEjFeMCM4A6AnEtJVO1PhAU_7ReRbzkr928soGCA2-6hnqEKqzxq7FLpEB6CSzmIG-iZpVdBSV8ln9eLVng",
+    "nonce": "MDEyMzQ1Njc4OWFiY2RlZg",
+    "mac_input_b64url": "ZWNsaXBzZS1wYWlyLXYxCmd3X3hzdWl5ZjN5aGg1c2Y0c2d6YXhydnlsend5amZuaWIzCmRldl9vb2c0N2NpcW93ZWl4cGppZW5zNGRtZ3prcWRjazZ6ZQowWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATrz8MSMV4wIzgDoCcS0lU7U-EBT_tF5FvOSv3byygYIDb7qGeoQqrPGrsUukQHoJLOYgb6JmlV0FJXyWf14tWeCk1ERXlNelExTmpjNE9XRmlZMlJsWmc",
+    "proof_b64url": "L7W6FWeC99IWnfLyquCF9HF_nT2yiGqFxSjaaDoSZUI"
+  },
+  "auth": [
+    {
+      "kind": "gateway",
+      "nonce": "Y2hhbGxlbmdlLW5vbmNl",
+      "id": "gw_xsuiyf3yhh5sf4sgzaxrvylzwyjfnib3",
+      "ts": 1796850000300,
+      "message_b64url": "ZWNsaXBzZS1ndy1hdXRoLXYxClkyaGhiR3hsYm1kbExXNXZibU5sCmd3X3hzdWl5ZjN5aGg1c2Y0c2d6YXhydnlsend5amZuaWIzCjE3OTY4NTAwMDAzMDA",
+      "sig_b64url": "etcfKE6p9bdpC-CpBbDtCuP6l8Q7fcRh0iudb64c3rVlLkm8-4MrTnarA5VeG1NUNvJ7lRnf9mgNeZrWyKGb9g",
+      "signer": "gateway"
+    },
+    {
+      "kind": "device",
+      "nonce": "ZGV2aWNlLW5vbmNlLXh4",
+      "id": "dev_oog47ciqoweixpjiens4dmgzkqdck6ze",
+      "ts": 1796850000400,
+      "message_b64url": "ZWNsaXBzZS1kZXYtYXV0aC12MQpaR1YyYVdObExXNXZibU5sTFhoNApkZXZfb29nNDdjaXFvd2VpeHBqaWVuczRkbWd6a3FkY2s2emUKMTc5Njg1MDAwMDQwMA",
+      "sig_b64url": "iKwaHyZPbaw72aAy0Lf2BziZIrQQTe0bY5HT16YecgztSujUHoAya7uztldUwlm86HioQlutmX98G79WtCGe7g",
+      "signer": "device"
+    }
+  ]
+}

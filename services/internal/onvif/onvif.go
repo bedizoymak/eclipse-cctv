@@ -1,4 +1,4 @@
-﻿// Package onvif is a minimal, read-only ONVIF Profile S/T client: device information,
+// Package onvif is a minimal, read-only ONVIF Profile S/T client: device information,
 // capabilities, media profiles, stream URIs and PullPoint motion events.
 // It never calls Set*/Reboot/Factory*/PTZ-move operations.
 package onvif

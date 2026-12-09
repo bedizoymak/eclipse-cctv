@@ -15,7 +15,10 @@ var (
 	// password=..., pass=..., pwd=..., secret=..., token=... (query strings, k=v logs)
 	reKV = regexp.MustCompile(`(?i)\b(password|passwd|pass|pwd|secret|token|api_key|apikey|credential)(["']?\s*[=:]\s*["']?)[^\s"'&,;}]+`)
 	// Authorization: Basic/Digest/Bearer ...
-	reAuthz = regexp.MustCompile(`(?i)(authorization\s*[:=]\s*)(basic|digest|bearer)\s+[^\r\n"]+`)
+	// (to end of line: Digest parameters are quoted and include the password-derived response)
+	reAuthz = regexp.MustCompile(`(?i)(authorization\s*[:=]\s*)(basic|digest|bearer)\s+[^\r\n]+`)
+	// attribute keys whose values are always secret, whatever they look like
+	reSensitiveKey = regexp.MustCompile(`(?i)(password|passwd|pwd|secret|token|api_?key|credential|authorization|cookie)`)
 	// WS-Security password elements
 	reWSSE = regexp.MustCompile(`(?i)(<[a-z0-9]*:?password[^>]*>)[^<]*(</[a-z0-9]*:?password>)`)
 
@@ -94,6 +97,9 @@ func (h *Handler) WithGroup(name string) slog.Handler { return &Handler{inner: h
 
 func redactAttr(a slog.Attr) slog.Attr {
 	v := a.Value.Resolve()
+	if v.Kind() != slog.KindGroup && reSensitiveKey.MatchString(a.Key) {
+		return slog.String(a.Key, "***")
+	}
 	switch v.Kind() {
 	case slog.KindString:
 		return slog.String(a.Key, String(v.String()))

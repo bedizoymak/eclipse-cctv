@@ -1,0 +1,14 @@
+{
+  "cloud_url": "ws://10.89.0.10:18080/ws/gateway",
+  "ice_udp_port": 18555,
+  "segment_seconds": 30,
+  "retention_hours": 1,
+  "retention_mb_per_camera": 64,
+  "max_sessions": 16,
+  "session_max_minutes": 30,
+  "health_interval_seconds": 10,
+  "cameras": [
+    {"id": "LAB-01", "name": "Lab synthetic 01", "host": "10.89.10.20", "rtsp_port": 8554, "main_path": "/sim01/stream1", "sub_path": "/sim01/stream2", "username": "simuser", "password_secret": "cam_password", "vendor": "Eclipse Simulator", "model": "SIM-CAM-1", "enabled": true, "record": true, "record_stream": "sub", "synthetic": true},
+    {"id": "LAB-02", "name": "Lab synthetic 02", "host": "10.89.10.20", "rtsp_port": 8554, "main_path": "/sim02/stream1", "sub_path": "/sim02/stream2", "username": "simuser", "password_secret": "cam_password", "vendor": "Eclipse Simulator", "model": "SIM-CAM-1", "enabled": true, "record": false, "synthetic": true}
+  ]
+}

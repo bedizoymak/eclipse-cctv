@@ -1,0 +1,36 @@
+{
+  "duration_s": 30,
+  "gateway": "gw_cavdnzkmz5xz4smo33rr3atqvftuuwdf",
+  "mode": "live",
+  "requested": 1,
+  "sessions": [
+    {
+      "camera": "CAM-01",
+      "ok": true,
+      "signal_ms": 449,
+      "connect_ms": 775,
+      "first_frame_ms": 812,
+      "frames": 451,
+      "keyframes": 15,
+      "fps": 15,
+      "kbps": 146.13,
+      "rtp_packets": 1292,
+      "rtp_lost": 0,
+      "loss_pct": 0,
+      "latency_avg_ms": 0.7,
+      "latency_p95_ms": 1.41,
+      "latency_samples": 256,
+      "ice_pair": "host/host"
+    }
+  ],
+  "stream": "main",
+  "succeeded": 1,
+  "summary": {
+    "first_frame_ms_avg": 812,
+    "first_frame_ms_max": 812,
+    "fps_avg": 15,
+    "kbps_total": 146.13,
+    "latency_avg_ms": 0.7,
+    "latency_p95_ms_max": 1.41
+  }
+}
