@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 85,
+  "EndLine": 85,
+  "StartColumn": 7,
+  "EndColumn": 46,
+  "Match": "secret_b64url\": \"REDACTED\"",
+  "Secret": "REDACTED",
+  "File": "services/internal/proto/testdata/vectors.json",
+  "SymlinkFile": "",
+  "Commit": "d8f7778703df5b40bc7507a291e23f9fef6a6cba",
+  "Entropy": 4.4594316,
+  "Author": "Eclipse Agent A",
+  "Email": "agent-a@eclipse.invalid",
+  "Date": "2026-12-09T23:03:57Z",
+  "Message": "Tests, real-camera benchmarks A-D, CGNAT lab, security fixes\n\n- Go tests: 169 unit + 29 DB integration PASS (proto vectors for TS/Dart, ACL, RTC security paths,\n  in-process E2E with tampering cloud, recording, redaction, softauthn, cloud passkey flow)\n- fixes: XFF right-most entry, audit tenant isolation, limiter data race, implicit sendrecv rejected,\n  redaction of credential-named attrs and Digest auth\n- real cameras (native gateway, loopback, vault secret): 1/4/9/18 cams sub+main all sessions OK, 0% RTP loss\n- configurable main-stream cap; bench.ps1, bench-summary.py, gateway start/stop scripts\n- CGNAT lab compose project (double NAT, cone/symmetric), probe --tamper MITM modes\n- docs: decision log, security, network isolation, known issues, camera inventory/compatibility",
+  "Tags": [],
+  "Fingerprint": "d8f7778703df5b40bc7507a291e23f9fef6a6cba:services/internal/proto/testdata/vectors.json:generic-api-key:85"
+ }
+]

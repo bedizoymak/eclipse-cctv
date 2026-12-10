@@ -24,16 +24,98 @@ A privacy-first, vendor-independent IP camera platform (MVP). Cameras stay on th
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md). Security model: [THREAT_MODEL.md](THREAT_MODEL.md), [SECURITY.md](SECURITY.md).
 
-## Quick start (synthetic cameras, local only)
+## Prerequisites
+
+| Tool | Version used | Needed for |
+|---|---|---|
+| Docker with Compose v2 | Docker Desktop, Compose v5.7.0 | Everything (cloud, gateway-sim, PostgreSQL, coturn, simulators, Go toolchain, CGNAT lab) |
+| Node.js + npm | Node 26.13 | Web client build and tests, TV protocol tests |
+| PowerShell 5.1+ | Windows PowerShell 5.1 | `scripts/*.ps1` |
+| Bash (Git Bash on Windows) | — | `scripts/go.sh`, CGNAT lab |
+| Go | **not needed on the host**: `scripts/go.sh` runs `golang:1.26-alpine` in a container with `CGO_ENABLED=0` | Building and testing `services/` |
+| Flutter SDK / Tizen Studio | not installed here | Mobile / TV apps (source only, never built; KI-11) |
+
+The evaluation stack was developed and tested on Windows 11 with Docker Desktop. On Git Bash, set `MSYS_NO_PATHCONV=1` for commands that pass container paths.
+
+## Installation
 
 ```powershell
+git clone <repository-url> eclipse-cctv
+cd eclipse-cctv
+
+# Random dev secrets (0600 files under .\secrets, gitignored). No default passwords exist anywhere.
 scripts\init-secrets.ps1
+
+# Web client (the cloud serves apps/web/dist at /web)
 cd apps\web; npm ci; npm run build; cd ..\..
-docker compose up -d --build
-docker compose exec cloud cloud setup-token     # open http://localhost:18080, register the owner passkey
+
+# Build the images (Go is compiled inside the Dockerfile; base images are pinned by digest)
+docker compose build
 ```
 
-Then enroll the gateway and pair a device as described in [DEPLOYMENT.md](DEPLOYMENT.md) §1. Everything binds to 127.0.0.1.
+## Configuration
+
+- **Environment:** every variable, with its default and its production value, is listed in [.env.example](.env.example) and [DEPLOYMENT.md](DEPLOYMENT.md). Copy it to `.env` only if you need overrides. `.env` is gitignored and must never contain secrets.
+- **Secrets** are files, never environment defaults or committed values:
+  - `secrets/` (created by `init-secrets.ps1`): `db_password`, `database_url`, `turn_secret` (shared by the cloud and coturn), `sim_camera_password`. The one-time `enroll_token` is added during startup (below).
+  - Camera passwords: the gateway reads `password_secret: <name>` from `ECLIPSE_SECRETS_DIR/<name>`, or from the process environment `ECLIPSE_SECRET_<NAME>`. They are never read from the config file.
+- **Gateway camera configuration:** `config/gateway.sim.json` (synthetic cameras, used by `docker compose`) and `config/gateway.real.json` (the 18 cameras tested in this project; it holds addresses and the user name, but no password).
+- **Ports:** everything binds to `127.0.0.1` (18080 cloud/web, 18478 STUN/TURN, 18555/udp gateway-sim ICE). The gateway admin API stays inside its container or loopback.
+
+## Startup (synthetic cameras, local only)
+
+```powershell
+docker compose up -d
+docker compose ps                                   # postgres, cloud, gateway-sim healthy
+
+# Owner account: one-time setup token, then open http://localhost:18080 and register a passkey
+docker compose exec cloud cloud setup-token
+
+# Enroll the gateway in the owner's account
+docker compose exec cloud cloud enroll-token --email <owner e-mail> > secrets\enroll_token
+docker compose up -d --force-recreate gateway-sim   # wait for "connected to cloud" in the log
+Clear-Content secrets\enroll_token
+
+# Pair a viewing device: the code is shown only on the gateway; enter it in the web app under "Pair gateway"
+docker compose exec gateway-sim gateway pair --role admin --cameras "*" --ttl 10
+```
+
+- **Real cameras:** see [DEPLOYMENT.md](DEPLOYMENT.md) §2. On the development server, the real-camera gateway runs as a native Windows process, because a Docker network there overlaps the camera LAN (KI-02).
+- **CGNAT lab:** see DEPLOYMENT.md §3.
+
+**Shutdown:**
+- `docker compose down` stops everything and keeps the data.
+- `docker compose down -v` also deletes the volumes (database, keys, synthetic recordings).
+- Recovery and safe removal: DEPLOYMENT.md §4–6.
+
+## Testing
+
+```bash
+# Go: vet + unit tests (all packages; 4 tests skip without a database)
+scripts/go.sh vet ./...
+scripts/go.sh test ./... -count=1 -cover
+
+# Go: cloud package against PostgreSQL (needs a database whose name ends in _test, reachable on the stack's backend network)
+ECLIPSE_GO_NET=eclipse-cctv_backend \
+ECLIPSE_GO_ENV="ECLIPSE_TEST_DATABASE_URL=postgres://<user>:<password>@postgres:5432/<name>_test?sslmode=disable" \
+  scripts/go.sh test ./internal/cloud/ -count=1 -v
+
+# Web: unit tests, then end-to-end in Chromium against the running stack
+# (prerequisites: docker compose up -d, an owner created with `probe owner-bootstrap --state-dir data/lab/owner`, gateway-sim enrolled; see the header of apps/web/tests/e2e/web.spec.ts)
+cd apps/web && npm test && npm run e2e
+
+# TV protocol tests (shared cross-language vectors)
+cd apps/tv && node --test test/
+
+# CGNAT lab: builds, bootstraps, runs every scenario, writes reports/lab/
+bash infrastructure/lab/run-lab.sh all
+bash infrastructure/lab/run-lab.sh down
+```
+
+- **Secret scan:** `powershell scripts\secret-scan.ps1` scans the working tree for planted secrets, keys and URL credentials. On the development server it also uses the real camera password from the vault as a search term.
+- **Results** of every run in this project are in [TEST_REPORT.md](TEST_REPORT.md) and `reports/`. The race detector (`-race`) cannot run with the cgo-free toolchain (KI-21).
+
+**Site-specific scripts.** `scripts/start-real-gateway.ps1`, `scripts/camera-inventory.ps1` and `scripts/secret-scan.ps1` call the development server's local password vault through a fixed path. They run on that host only. Elsewhere, put the camera password into `ECLIPSE_SECRETS_DIR/camera_password` or into the gateway's process environment (`ECLIPSE_SECRET_CAMERA_PASSWORD`). The scripts never print the password.
 
 ## Repository layout
 
