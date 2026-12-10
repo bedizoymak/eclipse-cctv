@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -27,6 +28,7 @@ import (
 
 // RTC owns the Pion API and all peer connections.
 type RTC struct {
+	pending  map[*pendingSlot]struct{} // limit reservations for sessions being set up (guarded by mu)
 	g        *Gateway
 	api      *webrtc.API
 	udp      net.PacketConn
@@ -38,21 +40,21 @@ type RTC struct {
 
 // Session is one end-to-end peer connection.
 type Session struct {
-	ID       string    `json:"id"`
-	Device   string    `json:"device"`
-	Camera   string    `json:"camera,omitempty"`
-	Stream   string    `json:"stream,omitempty"`
-	Mode     string    `json:"mode"`
-	Created  time.Time `json:"created"`
-	State    string    `json:"state"`
-	Frames   uint64    `json:"frames_sent"`
-	Bytes    uint64    `json:"bytes_sent"`
-	FirstMs  int64     `json:"first_frame_ms"` // answer → first frame written
-	pc       *webrtc.PeerConnection
-	sub      *media.Subscriber
-	cancel   context.CancelFunc
-	once     sync.Once
-	answered time.Time
+	ID            string    `json:"id"`
+	Device        string    `json:"device"`
+	Camera        string    `json:"camera,omitempty"`
+	Stream        string    `json:"stream,omitempty"`
+	Mode          string    `json:"mode"`
+	Created       time.Time `json:"created"`
+	State         string    `json:"state"`
+	Frames        uint64    `json:"frames_sent"`
+	Bytes         uint64    `json:"bytes_sent"`
+	FirstMs       int64     `json:"first_frame_ms"` // answer → first frame written
+	pc            *webrtc.PeerConnection
+	sub           *media.Subscriber
+	cancel        context.CancelFunc
+	once          sync.Once
+	answered      time.Time
 	connected     chan struct{}
 	rpcBusy       atomic.Int32 // >0 while this session is answering an RPC (self-revocation receipt)
 	connectedOnce sync.Once
@@ -132,7 +134,13 @@ func (r *RTC) iceServers(fromReq []proto.ICEServer) []webrtc.ICEServer {
 				continue
 			}
 		} else if len(cfg.TURNURLs) > 0 {
-			urls = cfg.TURNURLs
+			urls = cfg.TURNURLs // locally configured: trusted
+		}
+		if len(cfg.TURNURLs) == 0 || s.Username == "" {
+			urls = r.safeCloudICEURLs(urls)
+		}
+		if len(urls) == 0 {
+			continue
 		}
 		out = append(out, webrtc.ICEServer{URLs: urls, Username: s.Username, Credential: s.Credential})
 	}
@@ -178,6 +186,13 @@ func (r *RTC) HandleOffer(ctx context.Context, env *proto.Envelope, ice []proto.
 		g.Events.Security("session_stale", dev.ID, err.Error())
 		return nil, ErrReplay
 	}
+	if time.Since(g.Started) < proto.MaxClockSkew && off.TS < g.Started.UnixMilli() {
+		// The in-memory nonce cache is empty after a restart, so an offer signed before this
+		// process started (still inside the ±skew window) could be replayed once. During the first
+		// skew window such offers are refused; a client whose clock lags retries after that window.
+		g.Events.Security("session_stale", dev.ID, "offer predates gateway start")
+		return nil, ErrReplay
+	}
 	if !g.nonces.Use(dev.ID + "|" + off.Nonce) {
 		g.Events.Security("session_replay", dev.ID, "")
 		return nil, ErrReplay
@@ -200,9 +215,11 @@ func (r *RTC) HandleOffer(ctx context.Context, env *proto.Envelope, ice []proto.
 		g.Events.Security("session_bad_sdp", dev.ID, err.Error())
 		return nil, err
 	}
-	if err := r.checkLimits(dev.ID, &off); err != nil {
+	release, err := r.checkLimits(dev.ID, &off)
+	if err != nil {
 		return nil, err
 	}
+	defer release() // the session (if any) is registered in r.sessions before this runs
 	g.ACL.Touch(dev.ID)
 	sess, sdp, err := r.newSession(ctx, dev, &off, ice)
 	if err != nil {
@@ -308,7 +325,9 @@ func (r *RTC) newSession(parent context.Context, dev *Device, off *proto.Session
 		})
 	}
 	pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
+		r.mu.Lock()
 		s.State = st.String()
+		r.mu.Unlock()
 		switch st {
 		case webrtc.PeerConnectionStateConnected:
 			s.connectedOnce.Do(func() { close(s.connected) })
@@ -386,7 +405,9 @@ func (r *RTC) pumpLive(ctx context.Context, s *Session, track *webrtc.TrackLocal
 			}
 			if first {
 				first = false
+				r.mu.Lock()
 				s.FirstMs = time.Since(s.answered).Milliseconds()
+				r.mu.Unlock()
 			}
 			atomic.AddUint64(&s.Frames, 1)
 			atomic.AddUint64(&s.Bytes, uint64(len(data)))
@@ -422,6 +443,13 @@ func (r *RTC) pumpPlayback(ctx context.Context, s *Session, track *webrtc.TrackL
 		return
 	}
 	defer rd.Close()
+	if ms, _ := strconv.ParseInt(parts[1], 10, 64); rd.Camera != parts[0] || rd.Start.UnixMilli() != ms {
+		// The authenticated header inside the ciphertext must match the requested id: a file renamed
+		// or copied into another camera's folder must not be served as that camera's footage.
+		r.g.Log.Warn("playback rejected: segment header mismatch", "rec", recID)
+		r.g.Events.Security("recording_header_mismatch", s.Device, recID)
+		return
+	}
 	r.g.Events.Security("recording_played", s.Device, recID)
 	start := time.Now()
 	var last time.Duration
@@ -448,7 +476,9 @@ func (r *RTC) pumpPlayback(ctx context.Context, s *Session, track *webrtc.TrackL
 		last = f.PTS
 		if first {
 			first = false
+			r.mu.Lock()
 			s.FirstMs = time.Since(s.answered).Milliseconds()
+			r.mu.Unlock()
 		}
 		if err := track.WriteSample(pmedia.Sample{Data: f.AnnexB, Duration: dur}); err != nil && !errors.Is(err, io.ErrClosedPipe) {
 			return
@@ -523,33 +553,54 @@ const (
 	maxMainPerDevice     = 4
 )
 
-func (r *RTC) checkLimits(dev string, off *proto.SessionOffer) error {
+// pendingSlot is a limit reservation held while a session is being set up (ICE gathering can take
+// seconds), so concurrent offers cannot all pass the check (review 02 N-05).
+type pendingSlot struct {
+	device, mode, stream string
+}
+
+func (r *RTC) checkLimits(dev string, off *proto.SessionOffer) (func(), error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.sessions) >= r.g.Cfg.MaxSessions {
-		return ErrBusy
+	if len(r.sessions)+len(r.pending) >= r.g.Cfg.MaxSessions {
+		return nil, ErrBusy
 	}
 	perDev, playback, mainDev := 0, 0, 0
-	for _, s := range r.sessions {
-		if s.Device == dev {
+	count := func(device, mode, stream string) {
+		if device == dev {
 			perDev++
-			if s.Mode == proto.ModeLive && s.Stream == "main" {
+			if mode == proto.ModeLive && stream == "main" {
 				mainDev++
 			}
 		}
-		if s.Mode == proto.ModePlayback {
+		if mode == proto.ModePlayback {
 			playback++
 		}
 	}
+	for _, s := range r.sessions {
+		count(s.Device, s.Mode, s.Stream)
+	}
+	for p := range r.pending {
+		count(p.device, p.mode, p.stream)
+	}
 	switch {
 	case perDev >= maxSessionsPerDevice:
-		return ErrBusy
+		return nil, ErrBusy
 	case off.Mode == proto.ModePlayback && playback >= maxPlaybackSessions:
-		return ErrBusy
+		return nil, ErrBusy
 	case off.Mode == proto.ModeLive && off.Stream == "main" && mainDev >= r.g.Cfg.MainPerDevice():
-		return ErrBusy
+		return nil, ErrBusy
 	}
-	return nil
+	slot := &pendingSlot{device: dev, mode: off.Mode, stream: off.Stream}
+	if r.pending == nil {
+		r.pending = map[*pendingSlot]struct{}{}
+	}
+	r.pending[slot] = struct{}{}
+	return func() {
+		r.mu.Lock()
+		delete(r.pending, slot)
+		r.mu.Unlock()
+	}, nil
 }
 
 // checkOfferSDP enforces that the offer's media sections match the authorised mode
@@ -595,6 +646,7 @@ func checkOfferSDP(mode, raw string) error {
 	}
 	return nil
 }
+
 // latencySEI enables an H.264 SEI (user_data_unregistered) carrying the gateway receive time,
 // used only by the benchmark probe to measure gateway-ingest → client latency. Browsers ignore it.
 var latencySEI = os.Getenv("ECLIPSE_LATENCY_SEI") == "1"
@@ -628,3 +680,62 @@ func seiTimestamp(t time.Time) []byte {
 	body = append(body, 0x80)
 	return append([]byte{0, 0, 0, 1}, body...)
 }
+
+// safeCloudICEURLs drops cloud-provided STUN/TURN URLs that point into private, loopback or
+// link-local address space (review 02 N-01): a malicious cloud must not be able to make the
+// gateway send traffic to hosts on the camera LAN. Locally configured stun_urls/turn_urls are
+// trusted and not filtered; allow_private_ice_servers disables the check (labs only).
+func (r *RTC) safeCloudICEURLs(urls []string) []string {
+	if r.g.Cfg.AllowPrivateICE {
+		return urls
+	}
+	out := urls[:0:0]
+	for _, u := range urls {
+		if iceURLIsPublic(u) {
+			out = append(out, u)
+		} else {
+			r.g.Log.Warn("ignoring cloud ICE server in private address space", "url", u)
+		}
+	}
+	return out
+}
+
+func iceURLIsPublic(u string) bool {
+	rest := u
+	if i := strings.IndexByte(rest, ':'); i >= 0 { // strip scheme (stun:, stuns:, turn:, turns:)
+		rest = rest[i+1:]
+	}
+	if i := strings.IndexByte(rest, '?'); i >= 0 {
+		rest = rest[:i]
+	}
+	host := rest
+	if h, _, err := net.SplitHostPort(rest); err == nil {
+		host = h
+	}
+	host = strings.Trim(host, "[]")
+	if host == "" || strings.EqualFold(host, "localhost") {
+		return false
+	}
+	ips := []net.IP{net.ParseIP(host)}
+	if ips[0] == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil || len(addrs) == 0 {
+			return false
+		}
+		ips = ips[:0]
+		for _, a := range addrs {
+			ips = append(ips, a.IP)
+		}
+	}
+	for _, ip := range ips {
+		if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() ||
+			ip.IsMulticast() || ip.IsInterfaceLocalMulticast() || cgnat.Contains(ip) {
+			return false
+		}
+	}
+	return true
+}
+
+var cgnat = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}

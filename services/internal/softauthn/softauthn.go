@@ -77,9 +77,9 @@ func cborInt(v int64) []byte {
 	}
 	return cborHead(1, uint64(-1-v))
 }
-func cborBytes(b []byte) []byte  { return append(cborHead(2, uint64(len(b))), b...) }
-func cborText(s string) []byte   { return append(cborHead(3, uint64(len(s))), s...) }
-func cborMap(n int) []byte       { return cborHead(5, uint64(n)) }
+func cborBytes(b []byte) []byte { return append(cborHead(2, uint64(len(b))), b...) }
+func cborText(s string) []byte  { return append(cborHead(3, uint64(len(s))), s...) }
+func cborMap(n int) []byte      { return cborHead(5, uint64(n)) }
 
 func coseKey(pub *ecdsa.PublicKey) []byte {
 	x := pub.X.FillBytes(make([]byte, 32))
@@ -146,8 +146,8 @@ func Create(optionsJSON []byte, origin string) (json.RawMessage, *Authenticator,
 	a := &Authenticator{Origin: origin, RPID: o.PublicKey.RP.ID, CredID: credID, UserID: userID, KeyDER: der, key: k}
 	rpHash := sha256.Sum256([]byte(a.RPID))
 	auth := append([]byte{}, rpHash[:]...)
-	auth = append(auth, 0x45)          // UP | UV | AT
-	auth = append(auth, 0, 0, 0, 0)    // sign count
+	auth = append(auth, 0x45)                // UP | UV | AT
+	auth = append(auth, 0, 0, 0, 0)          // sign count
 	auth = append(auth, make([]byte, 16)...) // AAGUID
 	auth = append(auth, byte(len(credID)>>8), byte(len(credID)))
 	auth = append(auth, credID...)
@@ -163,8 +163,8 @@ func Create(optionsJSON []byte, origin string) (json.RawMessage, *Authenticator,
 	resp, _ := json.Marshal(map[string]any{
 		"id": b64.EncodeToString(credID), "rawId": b64.EncodeToString(credID), "type": "public-key",
 		"authenticatorAttachment": "platform",
-		"response": map[string]any{"clientDataJSON": b64.EncodeToString(cd), "attestationObject": b64.EncodeToString(att), "transports": []string{"internal"}},
-		"clientExtensionResults": map[string]any{},
+		"response":                map[string]any{"clientDataJSON": b64.EncodeToString(cd), "attestationObject": b64.EncodeToString(att), "transports": []string{"internal"}},
+		"clientExtensionResults":  map[string]any{},
 	})
 	return resp, a, nil
 }
@@ -196,5 +196,3 @@ func (a *Authenticator) Get(optionsJSON []byte) (json.RawMessage, error) {
 	})
 	return resp, nil
 }
-
-

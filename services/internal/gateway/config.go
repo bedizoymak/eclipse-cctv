@@ -41,25 +41,26 @@ type CameraConfig struct {
 
 // Config is the gateway configuration (JSON file + environment overrides).
 type Config struct {
-	DataDir        string         `json:"data_dir"`
-	KeysDir        string         `json:"keys_dir"`
-	RecordingsDir  string         `json:"recordings_dir"`
-	SecretsDir     string         `json:"secrets_dir"`
-	CloudURL       string         `json:"cloud_url"` // ws(s)://host/ws/gateway
-	ICEUDPPort     int            `json:"ice_udp_port"`
-	ICEPublicIPs   []string       `json:"ice_public_ips"` // advertised host candidate IPs (NAT 1:1)
-	ICEBindIP      string         `json:"ice_bind_ip"`    // bind the ICE UDP port to this IP (e.g. 127.0.0.1 on a dev host)
-	TURNURLs       []string       `json:"turn_urls"`      // override TURN URLs received from the cloud (credentials kept)
-	MaxMainPerDev  int            `json:"max_main_per_device"` // 0 = default (4); main streams per device (grids use sub)
-	STUNURLs       []string       `json:"stun_urls"`      // override STUN URLs; when TURN is overridden and this is empty, cloud STUN entries are dropped
-	LocalAPIAddr   string         `json:"local_api_addr"`
-	SegmentSeconds int            `json:"segment_seconds"`
-	RetentionHours int            `json:"retention_hours"`
-	RetentionMB    int            `json:"retention_mb_per_camera"`
-	MaxSessions    int            `json:"max_sessions"`
-	SessionMaxMin  int            `json:"session_max_minutes"`
-	HealthInterval int            `json:"health_interval_seconds"`
-	Cameras        []CameraConfig `json:"cameras"`
+	DataDir         string         `json:"data_dir"`
+	KeysDir         string         `json:"keys_dir"`
+	RecordingsDir   string         `json:"recordings_dir"`
+	SecretsDir      string         `json:"secrets_dir"`
+	CloudURL        string         `json:"cloud_url"` // ws(s)://host/ws/gateway
+	ICEUDPPort      int            `json:"ice_udp_port"`
+	ICEPublicIPs    []string       `json:"ice_public_ips"`            // advertised host candidate IPs (NAT 1:1)
+	ICEBindIP       string         `json:"ice_bind_ip"`               // bind the ICE UDP port to this IP (e.g. 127.0.0.1 on a dev host)
+	TURNURLs        []string       `json:"turn_urls"`                 // override TURN URLs received from the cloud (credentials kept)
+	MaxMainPerDev   int            `json:"max_main_per_device"`       // 0 = default (4); main streams per device (grids use sub)
+	AllowPrivateICE bool           `json:"allow_private_ice_servers"` // labs only: accept cloud ICE URLs in private ranges
+	STUNURLs        []string       `json:"stun_urls"`                 // override STUN URLs; when TURN is overridden and this is empty, cloud STUN entries are dropped
+	LocalAPIAddr    string         `json:"local_api_addr"`
+	SegmentSeconds  int            `json:"segment_seconds"`
+	RetentionHours  int            `json:"retention_hours"`
+	RetentionMB     int            `json:"retention_mb_per_camera"`
+	MaxSessions     int            `json:"max_sessions"`
+	SessionMaxMin   int            `json:"session_max_minutes"`
+	HealthInterval  int            `json:"health_interval_seconds"`
+	Cameras         []CameraConfig `json:"cameras"`
 }
 
 var reCamID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
@@ -68,7 +69,7 @@ var reCamID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
 func LoadConfig(path string) (*Config, error) {
 	c := &Config{
 		DataDir: "/data", KeysDir: "/keys", RecordingsDir: "/recordings", SecretsDir: "/run/secrets",
-		ICEUDPPort: 18555, LocalAPIAddr: "0.0.0.0:18081", SegmentSeconds: 60, RetentionHours: 72,
+		ICEUDPPort: 18555, LocalAPIAddr: "127.0.0.1:18081", SegmentSeconds: 60, RetentionHours: 72,
 		RetentionMB: 2048, MaxSessions: 64, SessionMaxMin: 60, HealthInterval: 30,
 	}
 	if path != "" {
@@ -103,6 +104,9 @@ func LoadConfig(path string) (*Config, error) {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 64 {
 			c.MaxMainPerDev = n
 		}
+	}
+	if os.Getenv("ECLIPSE_ALLOW_PRIVATE_ICE") == "1" {
+		c.AllowPrivateICE = true
 	}
 	if v := os.Getenv("ECLIPSE_STUN_URLS"); v != "" {
 		c.STUNURLs = strings.Split(v, ",")
@@ -226,6 +230,7 @@ func (c *CameraConfig) ONVIFAddr() string {
 	}
 	return c.Host
 }
+
 // MainPerDevice is the cap on concurrent live main-stream sessions per device.
 func (c *Config) MainPerDevice() int {
 	if c.MaxMainPerDev > 0 {

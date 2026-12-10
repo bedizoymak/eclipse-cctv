@@ -63,9 +63,11 @@
 --- PASS: TestInputHelpers (0.00s)
 === RUN   TestStaticTraversal
 --- PASS: TestStaticTraversal (0.01s)
+=== RUN   TestAppOriginCORS
+--- PASS: TestAppOriginCORS (0.00s)
 PASS
-coverage: 15.0% of statements
-ok  	eclipse.local/cctv/internal/cloud	0.034s	coverage: 15.0% of statements
+coverage: 17.1% of statements
+ok  	eclipse.local/cctv/internal/cloud	0.036s	coverage: 17.1% of statements
 === RUN   TestMayView
 --- PASS: TestMayView (0.00s)
 === RUN   TestAddValidation
@@ -79,13 +81,15 @@ ok  	eclipse.local/cctv/internal/cloud	0.034s	coverage: 15.0% of statements
 === RUN   TestPairingRejections/proof_for_other_nonce
 --- PASS: TestPairingRejections (0.01s)
     --- PASS: TestPairingRejections/wrong_secret (0.00s)
-    --- PASS: TestPairingRejections/wrong_gateway_in_proof (0.01s)
+    --- PASS: TestPairingRejections/wrong_gateway_in_proof (0.00s)
     --- PASS: TestPairingRejections/device_id_not_matching_spki (0.00s)
     --- PASS: TestPairingRejections/proof_for_other_nonce (0.00s)
 === RUN   TestPairingExpiry
 --- PASS: TestPairingExpiry (0.04s)
-=== RUN   TestPairingLockout
---- PASS: TestPairingLockout (0.00s)
+=== RUN   TestPairingJunkProofsDoNotBurnCodes
+--- PASS: TestPairingJunkProofsDoNotBurnCodes (0.00s)
+=== RUN   TestPairingFailureBurstPauses
+--- PASS: TestPairingFailureBurstPauses (0.00s)
 === RUN   TestPairingOutstandingCap
 --- PASS: TestPairingOutstandingCap (0.00s)
 === RUN   TestRevokeSuspend
@@ -177,10 +181,10 @@ ok  	eclipse.local/cctv/internal/cloud	0.034s	coverage: 15.0% of statements
 === RUN   TestSessionLimits/main_per_device
 === RUN   TestSessionLimits/per_device
 === RUN   TestSessionLimits/global
---- PASS: TestSessionLimits (0.05s)
+--- PASS: TestSessionLimits (0.06s)
     --- PASS: TestSessionLimits/playback (0.01s)
     --- PASS: TestSessionLimits/main_per_device (0.01s)
-    --- PASS: TestSessionLimits/per_device (0.02s)
+    --- PASS: TestSessionLimits/per_device (0.03s)
     --- PASS: TestSessionLimits/global (0.00s)
 === RUN   TestRPCAuthorization
 --- PASS: TestRPCAuthorization (0.01s)
@@ -198,12 +202,16 @@ ok  	eclipse.local/cctv/internal/cloud	0.034s	coverage: 15.0% of statements
 --- PASS: TestE2EMaliciousRelay (0.02s)
     --- PASS: TestE2EMaliciousRelay/cloud_forges_answer_with_its_own_key (0.00s)
     --- PASS: TestE2EMaliciousRelay/cloud_edits_answer_SDP_(fingerprint_swap) (0.00s)
-    --- PASS: TestE2EMaliciousRelay/cloud_replays_an_earlier_genuine_answer (0.00s)
+    --- PASS: TestE2EMaliciousRelay/cloud_replays_an_earlier_genuine_answer (0.01s)
     --- PASS: TestE2EMaliciousRelay/client-side_tamper_hook (0.00s)
     --- PASS: TestE2EMaliciousRelay/cloud_rewrites_offer_camera (0.00s)
+=== RUN   TestICEURLIsPublic
+--- PASS: TestICEURLIsPublic (0.00s)
+=== RUN   TestOfferPredatingRestartRejected
+--- PASS: TestOfferPredatingRestartRejected (0.00s)
 PASS
-coverage: 45.6% of statements
-ok  	eclipse.local/cctv/internal/gateway	2.773s	coverage: 45.6% of statements
+coverage: 46.0% of statements
+ok  	eclipse.local/cctv/internal/gateway	2.787s	coverage: 46.0% of statements
 	eclipse.local/cctv/internal/media		coverage: 0.0% of statements
 	eclipse.local/cctv/internal/onvif		coverage: 0.0% of statements
 === RUN   TestIDFromSPKI
@@ -275,10 +283,10 @@ ok  	eclipse.local/cctv/internal/gateway	2.773s	coverage: 45.6% of statements
 === RUN   TestAuthMessagesDomainSeparated
 --- PASS: TestAuthMessagesDomainSeparated (0.00s)
 === RUN   TestVectors
---- PASS: TestVectors (0.01s)
+--- PASS: TestVectors (0.00s)
 PASS
 coverage: 88.5% of statements
-ok  	eclipse.local/cctv/internal/proto	0.062s	coverage: 88.5% of statements
+ok  	eclipse.local/cctv/internal/proto	0.053s	coverage: 88.5% of statements
 === RUN   TestKeysPersist
 --- PASS: TestKeysPersist (0.00s)
 === RUN   TestRoundtrip
@@ -293,27 +301,27 @@ ok  	eclipse.local/cctv/internal/proto	0.062s	coverage: 88.5% of statements
 === RUN   TestTamperDetected/bit_flip_in_body
 === RUN   TestTamperDetected/bit_flip_near_end
 === RUN   TestTamperDetected/bit_flip_in_header
---- PASS: TestTamperDetected (0.01s)
+--- PASS: TestTamperDetected (0.02s)
     --- PASS: TestTamperDetected/bit_flip_in_body (0.00s)
     --- PASS: TestTamperDetected/bit_flip_near_end (0.00s)
     --- PASS: TestTamperDetected/bit_flip_in_header (0.00s)
 === RUN   TestTruncationDetected
+=== RUN   TestTruncationDetected/mid_chunk
 === RUN   TestTruncationDetected/drop_last_1_byte
 === RUN   TestTruncationDetected/exact_chunk_boundary
-=== RUN   TestTruncationDetected/mid_chunk
---- PASS: TestTruncationDetected (0.01s)
+--- PASS: TestTruncationDetected (0.02s)
+    --- PASS: TestTruncationDetected/mid_chunk (0.00s)
     --- PASS: TestTruncationDetected/drop_last_1_byte (0.00s)
     --- PASS: TestTruncationDetected/exact_chunk_boundary (0.00s)
-    --- PASS: TestTruncationDetected/mid_chunk (0.00s)
 === RUN   TestResolve
---- PASS: TestResolve (0.01s)
+--- PASS: TestResolve (0.00s)
 === RUN   TestCreateRejectsBadCamera
 --- PASS: TestCreateRejectsBadCamera (0.00s)
 === RUN   TestListAndPrune
 --- PASS: TestListAndPrune (0.02s)
 PASS
-coverage: 77.0% of statements
-ok  	eclipse.local/cctv/internal/recording	0.096s	coverage: 77.0% of statements
+coverage: 71.2% of statements
+ok  	eclipse.local/cctv/internal/recording	0.101s	coverage: 71.2% of statements
 === RUN   TestString
 === RUN   TestString/rtsp_url
 === RUN   TestString/url-encoded_special_chars
@@ -354,7 +362,7 @@ ok  	eclipse.local/cctv/internal/recording	0.096s	coverage: 77.0% of statements
 --- PASS: TestHandlerSensitiveKeys (0.00s)
 PASS
 coverage: 100.0% of statements
-ok  	eclipse.local/cctv/internal/redact	0.011s	coverage: 100.0% of statements
+ok  	eclipse.local/cctv/internal/redact	0.007s	coverage: 100.0% of statements
 === RUN   TestRegisterAndLogin
 --- PASS: TestRegisterAndLogin (0.00s)
 === RUN   TestNegative
@@ -373,4 +381,4 @@ ok  	eclipse.local/cctv/internal/redact	0.011s	coverage: 100.0% of statements
     --- PASS: TestNegative/cloned_authenticator_counter_regression (0.00s)
 PASS
 coverage: 85.7% of statements
-ok  	eclipse.local/cctv/internal/softauthn	0.013s	coverage: 85.7% of statements
+ok  	eclipse.local/cctv/internal/softauthn	0.014s	coverage: 85.7% of statements

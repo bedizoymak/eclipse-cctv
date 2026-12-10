@@ -41,7 +41,7 @@ services:
     <<: *base
     image: eclipse-cctv/cloud:dev
     security_opt: ["no-new-privileges:true"]
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on: { postgres: { condition: service_healthy }, cloud-ns: { condition: service_started } }
     environment:
       ECLIPSE_LISTEN: ":18080"
       ECLIPSE_PUBLIC_ORIGIN: "http://localhost:18080"
@@ -51,10 +51,29 @@ services:
       ECLIPSE_TURN_URLS: "turn:10.89.0.20:3478?transport=udp,turn:10.89.0.20:3478?transport=tcp"
     secrets: [database_url, turn_secret]
     tmpfs: [/data]
+    network_mode: "service:cloud-ns"
+    deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } }
+
+  # Namespaces without any default route (no real Internet) for services that need no routing.
+  cloud-ns:
+    <<: *router
+    sysctls: {}
+    environment: { ROLE: host }
     networks:
       lab_db: { ipv4_address: 10.89.30.10 }
       lab_inet: { ipv4_address: 10.89.0.10 }
-    deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } }
+
+  turn-ns:
+    <<: *router
+    sysctls: {}
+    environment: { ROLE: host }
+    networks: { lab_inet: { ipv4_address: 10.89.0.20 } }
+
+  cam-ns:
+    <<: *router
+    sysctls: {}
+    environment: { ROLE: host }
+    networks: { lab_home: { ipv4_address: 10.89.10.20 } }
 
   coturn:
     <<: *base
@@ -65,7 +84,8 @@ services:
       TURN_ALLOWED_PEERS: "10.89.0.0-10.89.0.255"   # only the simulated public Internet
     volumes: ["../turn/entrypoint.sh:/entrypoint-eclipse.sh:ro"]
     secrets: [turn_secret]
-    networks: { lab_inet: { ipv4_address: 10.89.0.20 } }
+    network_mode: "service:turn-ns"
+    depends_on: [turn-ns]
     deploy: { resources: { limits: { cpus: "0.5", memory: 128M } } }
 
   cgnat-router:
@@ -108,6 +128,10 @@ services:
     environment:
       ECLIPSE_GATEWAY_CONFIG: /config/gateway.lab.json
       ECLIPSE_SECRETS_DIR: /run/secrets
+      # The cloud's ICE list points at a private lab address, which the gateway refuses from the
+      # cloud (review 02 N-01); locally configured servers are trusted.
+      ECLIPSE_STUN_URLS: "stun:10.89.0.20:3478"
+      ECLIPSE_TURN_URLS: "turn:10.89.0.20:3478?transport=udp"
     secrets: [cam_password, enroll_token]
     volumes:
       - ./gateway.lab.json:/config/gateway.lab.json:ro
@@ -121,17 +145,18 @@ services:
     image: bluenviron/mediamtx:1.22.1
     command: ["/mediamtx.yml"]
     volumes: ["./.secrets/mediamtx.yml:/mediamtx.yml:ro"]
-    networks: { lab_home: { ipv4_address: 10.89.10.20 } }
+    network_mode: "service:cam-ns"
+    depends_on: [cam-ns]
     deploy: { resources: { limits: { cpus: "0.5", memory: 128M } } }
 
   cam-pub:
     <<: *base
     image: linuxserver/ffmpeg:latest
     entrypoint: ["/bin/sh", "/publish.sh"]
-    depends_on: [cam-sim]
-    environment: { SIM_CAMERAS: "2", SIM_RTSP_HOST: "10.89.10.20" }
+    depends_on: [cam-sim, cam-ns]
+    environment: { SIM_CAMERAS: "2", SIM_RTSP_HOST: "127.0.0.1" }
     volumes: ["../../simulator/publish.sh:/publish.sh:ro", "simclips:/clips"]
-    networks: { lab_home: { ipv4_address: 10.89.10.21 } }
+    network_mode: "service:cam-ns"
     deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
 
   remote-ns:

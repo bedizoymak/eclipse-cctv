@@ -34,3 +34,4 @@ playwright-report/
 
 # CGNAT lab generated secrets
 infrastructure/lab/.secrets/
+apps/web/test-results/

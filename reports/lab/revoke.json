@@ -1,0 +1,7 @@
+{
+  "receipt": {
+    "payload": "eyJhY2xfdmVyc2lvbiI6NCwiYnkiOiJkZXZfemQ0N2pxNm1jbWVkcHY0eG5sbW41NG12cjRod3huaHciLCJndyI6Imd3X2JjY3Z3Nmh4ZTRsaHhzbXluNW53YWJncHNnaDJmcGNpIiwicmV2b2tlZCI6ImRldl96ZDQ3anE2bWNtZWRwdjR4bmxtbjU0bXZyNGh3eG5odyIsInRzIjoxNzk2ODczMzExODQ3LCJ0eXBlIjoicmV2b2tlLnJlY2VpcHQifQ",
+    "sig": "MnySv68byKSwpqYCMWcy2e1kevyOk6g5PL-UQSkrm6XA8YnYIfRtFcDaAwVZBvwi-T0l6bKp61nN7zf9MjT1KQ"
+  },
+  "revoked": "dev_zd47jq6mcmedpv4xnlmn54mvr4hwxnhw"
+}

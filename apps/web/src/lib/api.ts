@@ -35,6 +35,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
 
 // ---- clock ----
 let clockOffset = 0;
+const MAX_CLOCK_OFFSET_MS = 30_000;
 
 export async function syncClock(): Promise<void> {
   try {
@@ -42,7 +43,9 @@ export async function syncClock(): Promise<void> {
     const r = await api<{ now_ms: number }>("GET", "/api/time");
     const rtt = performance.now() - t0;
     const off = r.now_ms + rtt / 2 - Date.now();
-    clockOffset = Math.abs(off) < 1000 ? 0 : off;
+    // The cloud is untrusted: adopt its clock only to fix small drift. A large offset would let a
+    // malicious cloud pre-date or post-date our signed offers (review 02 N-10).
+    clockOffset = Math.abs(off) < 1000 || Math.abs(off) > MAX_CLOCK_OFFSET_MS ? 0 : off;
   } catch {
     clockOffset = 0;
   }

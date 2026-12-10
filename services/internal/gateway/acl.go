@@ -57,12 +57,14 @@ type pendingPairing struct {
 
 // ACL is the persisted device list plus in-memory pairing codes.
 type ACL struct {
-	path     string
-	mu       sync.Mutex
-	devices  map[string]*Device
-	pairings map[string]*pendingPairing // key: base32 secret (lookup by trial)
-	onRevoke func(deviceID string)
-	version  uint64
+	failWindow time.Time // pairing failure rate window (guarded by mu)
+	failCount  int
+	path       string
+	mu         sync.Mutex
+	devices    map[string]*Device
+	pairings   map[string]*pendingPairing // key: base32 secret (lookup by trial)
+	onRevoke   func(deviceID string)
+	version    uint64
 }
 
 // LoadACL opens (or creates) the ACL file.
@@ -314,6 +316,13 @@ func (a *ACL) CompletePairing(gatewayID, deviceID string, spki []byte, nonce str
 	}
 	a.mu.Lock()
 	a.gcLocked()
+	if now := time.Now(); now.Sub(a.failWindow) > time.Minute {
+		a.failWindow, a.failCount = now, 0
+	}
+	if a.failCount >= PairingMaxFailures*4 { // ~20 failed proofs per minute, then pause pairing briefly
+		a.mu.Unlock()
+		return nil, ErrPairingRejected
+	}
 	var match *pendingPairing
 	var matchKey string
 	for k, p := range a.pairings {
@@ -322,10 +331,9 @@ func (a *ACL) CompletePairing(gatewayID, deviceID string, spki []byte, nonce str
 		}
 	}
 	if match == nil {
-		for _, p := range a.pairings {
-			p.failures++
-		}
-		a.gcLocked()
+		// Codes carry 128-bit secrets, so guessing is infeasible; failed proofs must not invalidate
+		// legitimate codes (DoS, review 02 N-04). Failures are only rate-limited globally.
+		a.failCount++
 		a.mu.Unlock()
 		return nil, ErrPairingRejected
 	}

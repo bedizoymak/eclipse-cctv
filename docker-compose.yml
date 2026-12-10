@@ -14,7 +14,7 @@ x-limits: &limits
 services:
   postgres:
     <<: *limits
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0 # 17.12
     environment:
       POSTGRES_USER: eclipse
       POSTGRES_DB: eclipse
@@ -33,6 +33,9 @@ services:
     <<: *limits
     build: { context: ., dockerfile: services/Dockerfile, target: cloud }
     image: eclipse-cctv/cloud:dev
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
     depends_on: { postgres: { condition: service_healthy } }
     environment:
       ECLIPSE_LISTEN: ":18080"
@@ -51,7 +54,9 @@ services:
 
   coturn:
     <<: *limits
-    image: coturn/coturn:4.19.2
+    image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE] # turnserver carries this file capability; exec fails without it
     entrypoint: ["/bin/sh", "/entrypoint-eclipse.sh"]
     volumes: ["./infrastructure/turn/entrypoint.sh:/entrypoint-eclipse.sh:ro"]
     secrets: [turn_secret]
@@ -65,6 +70,9 @@ services:
     <<: *limits
     build: { context: ., dockerfile: services/Dockerfile, target: gateway }
     image: eclipse-cctv/gateway:dev
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
     depends_on: [cloud, simulator-rtsp]
     environment:
       ECLIPSE_GATEWAY_CONFIG: /config/gateway.sim.json
@@ -76,7 +84,7 @@ services:
       - gwsim-data:/data
       - gwsim-keys:/keys
       - gwsim-recordings:/recordings
-    ports: ["127.0.0.1:18555:18555/udp", "127.0.0.1:18081:18081/tcp"]
+    ports: ["127.0.0.1:18555:18555/udp"] # admin API stays inside the container (docker compose exec)
     networks:
       edge: { ipv4_address: 10.88.2.30 }
       camlan: { ipv4_address: 10.88.3.2 }
@@ -84,7 +92,8 @@ services:
 
   simulator-rtsp:
     <<: *limits
-    image: bluenviron/mediamtx:1.22.1
+    image: bluenviron/mediamtx:1.22.1@sha256:6f34ff2cb70de9822abf090b51e9a99cebf90f763b764e2364931df9cc27219a
+    cap_drop: [ALL]
     command: ["/mediamtx.yml"]
     volumes: ["./secrets/mediamtx.yml:/mediamtx.yml:ro"]
     networks: { camlan: { ipv4_address: 10.88.3.5 } }
@@ -92,7 +101,7 @@ services:
 
   simulator-pub:
     <<: *limits
-    image: linuxserver/ffmpeg:latest
+    image: linuxserver/ffmpeg:latest@sha256:e8310ad08911ce7adada3a4d84f25050ded91fbe28beb58a6dff4338d824f809 # 9.0.2-cli-ls92
     entrypoint: ["/bin/sh", "/publish.sh"]
     depends_on: [simulator-rtsp]
     environment: { SIM_CAMERAS: "18", SIM_RTSP_HOST: "10.88.3.5" }
@@ -104,6 +113,9 @@ services:
     <<: *limits
     build: { context: ., dockerfile: services/Dockerfile, target: tools }
     image: eclipse-cctv/tools:dev
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
     entrypoint: ["/usr/local/bin/fakeonvif"]
     environment: { SIM_CAMERAS: "18", SIM_BASE_PORT: "2001", SIM_RTSP_HOST: "simulator-rtsp", SIM_PASSWORD_FILE: /run/secrets/sim_camera_password }
     secrets: [sim_camera_password]

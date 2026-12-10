@@ -1,0 +1,34 @@
+{
+  "duration_s": 8,
+  "gateway": "gw_bccvw6hxe4lhxsmyn5nwabgpsgh2fpci",
+  "mode": "live",
+  "requested": 1,
+  "sessions": [
+    {
+      "camera": "LAB-01",
+      "ok": true,
+      "signal_ms": 3642,
+      "connect_ms": 5699,
+      "first_frame_ms": 5710,
+      "frames": 161,
+      "keyframes": 8,
+      "fps": 20,
+      "kbps": 316.75,
+      "rtp_packets": 842,
+      "rtp_lost": 0,
+      "loss_pct": 0,
+      "latency_samples": 0,
+      "ice_pair": "host/relay"
+    }
+  ],
+  "stream": "sub",
+  "succeeded": 1,
+  "summary": {
+    "first_frame_ms_avg": 5710,
+    "first_frame_ms_max": 5710,
+    "fps_avg": 20,
+    "kbps_total": 316.75,
+    "latency_avg_ms": 0,
+    "latency_p95_ms_max": 0
+  }
+}

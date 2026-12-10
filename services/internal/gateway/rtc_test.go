@@ -830,3 +830,37 @@ func TestE2EMaliciousRelay(t *testing.T) {
 		t.Fatal("unpaired gateway accepted")
 	}
 }
+
+// Review 02 N-01: cloud-provided ICE URLs must not point into private/loopback space.
+func TestICEURLIsPublic(t *testing.T) {
+	for u, want := range map[string]bool{
+		"stun:192.168.1.201:3478":               false,
+		"turn:10.0.0.1:3478?transport=udp":      false,
+		"turn:127.0.0.1:3478":                   false,
+		"stun:[::1]:3478":                       false,
+		"stun:[fe80::1]:3478":                   false,
+		"turn:169.254.1.1:3478":                 false,
+		"turn:100.64.1.2:3478":                  false,
+		"turn:0.0.0.0:3478":                     false,
+		"stun:localhost:3478":                   false,
+		"stun:203.0.113.7:3478":                 true,
+		"turns:198.51.100.9:5349?transport=tcp": true,
+		"stun:[2001:db8::1]:3478":               true,
+	} {
+		if got := iceURLIsPublic(u); got != want {
+			t.Errorf("iceURLIsPublic(%q)=%v want %v", u, got, want)
+		}
+	}
+}
+
+// Review 02 N-10: right after a restart the nonce cache is empty; offers signed before the
+// process started must not be accepted (one-shot replay of a captured pre-restart offer).
+func TestOfferPredatingRestartRejected(t *testing.T) {
+	h := newHarness(t)
+	viewer := h.device(RoleViewer, "CAM-01")
+	h.g.Started = time.Now()
+	env := h.offer(viewer, proto.ModeLive, "CAM-01", "sub", func(o *proto.SessionOffer) { o.TS -= 5_000 })
+	if _, err := h.rtc.HandleOffer(context.Background(), env, nil); !errors.Is(err, ErrReplay) {
+		t.Fatalf("pre-restart offer: got %v, want ErrReplay", err)
+	}
+}

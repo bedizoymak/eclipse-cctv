@@ -30,11 +30,11 @@ type vectorKey struct {
 }
 
 type vectorEnvelope struct {
-	Comment      string          `json:"comment"`
-	Signer       string          `json:"signer"`
-	PayloadJSON  string          `json:"payload_text"` // exact UTF-8 payload bytes
-	Envelope     Envelope        `json:"envelope"`
-	SigningInput string          `json:"signing_input_b64url"` // SigDomain || payload bytes
+	Comment      string   `json:"comment"`
+	Signer       string   `json:"signer"`
+	PayloadJSON  string   `json:"payload_text"` // exact UTF-8 payload bytes
+	Envelope     Envelope `json:"envelope"`
+	SigningInput string   `json:"signing_input_b64url"` // SigDomain || payload bytes
 }
 
 type vectorPair struct {

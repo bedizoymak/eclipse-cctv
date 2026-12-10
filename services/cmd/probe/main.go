@@ -186,9 +186,9 @@ type SessionResult struct {
 	Camera        string  `json:"camera"`
 	OK            bool    `json:"ok"`
 	Error         string  `json:"error,omitempty"`
-	SignalMs      int64   `json:"signal_ms"`        // offer creation → verified answer
-	ConnectMs     int64   `json:"connect_ms"`       // open → peer connected
-	FirstFrameMs  int64   `json:"first_frame_ms"`   // open → first frame received (stream init time)
+	SignalMs      int64   `json:"signal_ms"`      // offer creation → verified answer
+	ConnectMs     int64   `json:"connect_ms"`     // open → peer connected
+	FirstFrameMs  int64   `json:"first_frame_ms"` // open → first frame received (stream init time)
 	Frames        uint64  `json:"frames"`
 	Keyframes     uint64  `json:"keyframes"`
 	FPS           float64 `json:"fps"`

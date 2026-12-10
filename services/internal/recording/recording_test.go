@@ -205,7 +205,7 @@ func TestTruncationDetected(t *testing.T) {
 	const chunk = 64*1024 + 16 // age STREAM ciphertext chunk size
 	hdrEnd := bytes.Index(orig, []byte("\n---"))
 	hdrEnd = hdrEnd + bytes.IndexByte(orig[hdrEnd+1:], '\n') + 2 // after the header MAC line
-	bodyStart := hdrEnd + 16                                       // 16-byte payload nonce
+	bodyStart := hdrEnd + 16                                     // 16-byte payload nonce
 	cuts := map[string]int{
 		"mid chunk":            len(orig) / 2,
 		"drop last 1 byte":     len(orig) - 1,

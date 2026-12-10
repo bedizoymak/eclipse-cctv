@@ -33,8 +33,11 @@ func (g *Gateway) cloudLoop(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if time.Since(start) > time.Minute {
-			backoff = time.Second
+		g.mu.Lock()
+		authed := g.cloudAuthAt.After(start)
+		g.mu.Unlock()
+		if authed || time.Since(start) > time.Minute {
+			backoff = time.Second // the link worked: the next failure is a fresh outage (e.g. cloud restart)
 		}
 		wait := backoff + time.Duration(mrand.Int64N(int64(backoff/2)+1))
 		g.Log.Warn("cloud link down", "err", redact.Error(err), "retry_in", wait.Round(time.Millisecond).String())
@@ -94,6 +97,11 @@ func (g *Gateway) cloudSession(ctx context.Context) error {
 		return errors.New("cloud rejected gateway: " + ok.Error)
 	}
 	_ = os.WriteFile(filepath.Join(g.Cfg.DataDir, "enrolled"), []byte(ok.Account+"\n"), 0o600)
+	// The enrollment token is single-use and now spent: remove it where we can (read-only Docker
+	// secrets cannot be removed; they are never read again once data/enrolled exists).
+	if g.Cfg.SecretsDir != "" {
+		_ = os.Remove(filepath.Join(g.Cfg.SecretsDir, "enroll_token"))
+	}
 	g.rtc.SetICEServers(ok.ICE)
 	g.setCloudState(true, "")
 	g.Log.Info("connected to cloud", "gateway_id", g.ID.ID)
@@ -217,13 +225,6 @@ func (g *Gateway) runLocalAPI(ctx context.Context) {
 		writeJSON(w, 200, map[string]any{"ok": true, "gateway_id": g.ID.ID, "version": Version, "cloud_connected": up,
 			"cameras": len(g.Cfg.Cameras), "cameras_online": online, "sessions": len(g.rtc.Sessions())})
 	})
-	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
-		hs := map[string]*CameraHealth{}
-		for _, c := range g.Cfg.Cameras {
-			hs[c.ID] = g.Health(c.ID)
-		}
-		writeJSON(w, 200, map[string]any{"sources": g.SourceStats(), "sessions": g.rtc.Sessions(), "health": hs})
-	})
 	admin := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			host, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -236,6 +237,14 @@ func (g *Gateway) runLocalAPI(ctx context.Context) {
 			h(w, r)
 		}
 	}
+	// Metrics reveal who watches which camera: admin token + loopback, like the admin endpoints.
+	mux.HandleFunc("GET /metrics", admin(func(w http.ResponseWriter, r *http.Request) {
+		hs := map[string]*CameraHealth{}
+		for _, c := range g.Cfg.Cameras {
+			hs[c.ID] = g.Health(c.ID)
+		}
+		writeJSON(w, 200, map[string]any{"sources": g.SourceStats(), "sessions": g.rtc.Sessions(), "health": hs})
+	}))
 	var body struct {
 		Role    string   `json:"role"`
 		Cameras []string `json:"cameras"`

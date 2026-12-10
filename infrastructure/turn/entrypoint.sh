@@ -22,9 +22,10 @@ stale-nonce=600
 user-quota=24
 total-quota=400
 max-bps=8000000
-# Protect private networks (camera LAN!) from TURN relay abuse. The dev/lab Docker range
-# 10.88.0.0/16 is allowed explicitly so the containerised gateway is reachable.
-allowed-peer-ip=${TURN_ALLOWED_PEERS:-10.88.0.0-10.88.255.255}
+no-tcp-relay
+# Protect private networks (camera LAN!) from TURN relay abuse. Only the containerised dev
+# gateway (10.88.2.30) is allowed explicitly; production deployments leave this unset.
+allowed-peer-ip=${TURN_ALLOWED_PEERS:-10.88.2.30}
 denied-peer-ip=0.0.0.0-0.255.255.255
 denied-peer-ip=10.0.0.0-10.255.255.255
 denied-peer-ip=100.64.0.0-100.127.255.255
@@ -33,6 +34,11 @@ denied-peer-ip=169.254.0.0-169.254.255.255
 denied-peer-ip=172.16.0.0-172.31.255.255
 denied-peer-ip=192.168.0.0-192.168.255.255
 denied-peer-ip=224.0.0.0-255.255.255.255
+denied-peer-ip=::1
+denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 log-file=stdout
 simple-log
 EOF

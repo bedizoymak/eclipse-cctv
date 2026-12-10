@@ -361,9 +361,15 @@ func (s *Server) finishRegistration(w http.ResponseWriter, r *http.Request, purp
 	writeJSON(w, 200, map[string]any{"ok": true, "user": userView(u)})
 }
 
-func (s *Server) handleSetupBegin(w http.ResponseWriter, r *http.Request)  { s.beginRegistration(w, r, "setup") }
-func (s *Server) handleSetupFinish(w http.ResponseWriter, r *http.Request) { s.finishRegistration(w, r, "setup") }
-func (s *Server) handleInviteBegin(w http.ResponseWriter, r *http.Request) { s.beginRegistration(w, r, "invite") }
+func (s *Server) handleSetupBegin(w http.ResponseWriter, r *http.Request) {
+	s.beginRegistration(w, r, "setup")
+}
+func (s *Server) handleSetupFinish(w http.ResponseWriter, r *http.Request) {
+	s.finishRegistration(w, r, "setup")
+}
+func (s *Server) handleInviteBegin(w http.ResponseWriter, r *http.Request) {
+	s.beginRegistration(w, r, "invite")
+}
 func (s *Server) handleInviteFinish(w http.ResponseWriter, r *http.Request) {
 	s.finishRegistration(w, r, "invite")
 }
@@ -538,6 +544,12 @@ func (s *Server) handleListDevices(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleRevokeDevice(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	id := r.PathValue("id")
+	if p.Kind != "passkey" && p.DeviceID != id {
+		// A stolen device token must not be able to revoke (and suspend on gateways) the user's
+		// other devices: that needs a passkey session. A device may always revoke itself.
+		writeErr(w, 403, "passkey session required")
+		return
+	}
 	q := `UPDATE devices SET revoked_at=now() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL`
 	arg := p.User.ID
 	if p.User.Role == "owner" && p.Kind == "passkey" {

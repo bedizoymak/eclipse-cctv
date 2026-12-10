@@ -161,7 +161,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /ws/gateway", s.Hub.ServeGateway)
 
 	// static web app
-	if st, err := os.Stat(s.Cfg.WebDir); err == nil && st.IsDir() {
+	// ECLIPSE_WEB_DIR=none: the cloud serves no client code at all (review 02 H-1). Viewers then
+	// load the web app from a separately served/pinned origin listed in ECLIPSE_APP_ORIGINS.
+	if st, err := os.Stat(s.Cfg.WebDir); s.Cfg.WebDir != "none" && err == nil && st.IsDir() {
 		fsrv := http.FileServer(http.Dir(s.Cfg.WebDir))
 		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 			p := filepath.Join(s.Cfg.WebDir, filepath.Clean("/"+r.URL.Path))
@@ -284,8 +286,8 @@ var limits = map[string]struct {
 	r rate.Limit
 	b int
 }{
-	"auth":   {rate.Every(2 * time.Second), 10},
-	"pair":   {rate.Every(10 * time.Second), 5},
+	"auth":       {rate.Every(2 * time.Second), 10},
+	"pair":       {rate.Every(10 * time.Second), 5},
 	"signal":     {rate.Every(100 * time.Millisecond), 60},
 	"signal-dev": {rate.Every(200 * time.Millisecond), 40},
 }

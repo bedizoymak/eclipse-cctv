@@ -105,6 +105,9 @@ func (c *Client) Do(ctx context.Context, method, path string, body, out any) err
 	return nil
 }
 
+// maxClockOffset bounds how far the cloud may move the client clock used for signed timestamps.
+const maxClockOffset = 30 * time.Second
+
 // SyncClock estimates the offset between local and cloud clocks (used for envelope timestamps).
 func (c *Client) SyncClock(ctx context.Context) {
 	var r struct {
@@ -116,7 +119,9 @@ func (c *Client) SyncClock(ctx context.Context) {
 		srv := time.UnixMilli(r.NowMs).Add(rtt / 2)
 		c.mu.Lock()
 		c.clockOff = time.Until(srv)
-		if c.clockOff < time.Second && c.clockOff > -time.Second {
+		// The cloud is untrusted: adopt its clock only to fix small drift. A large offset would let
+		// a malicious cloud pre- or post-date our signed offers (review 02 N-10).
+		if c.clockOff.Abs() < time.Second || c.clockOff.Abs() > maxClockOffset {
 			c.clockOff = 0
 		}
 		c.mu.Unlock()
@@ -286,17 +291,17 @@ type Session struct {
 
 // RecvStats counts received video.
 type RecvStats struct {
-	mu          sync.Mutex
-	Frames      uint64
-	Keyframes   uint64
-	Bytes       uint64
-	RTPPackets  uint64
-	RTPLost     uint64
-	FirstFrame  time.Time
-	LastFrame   time.Time
-	LatSamples  []time.Duration // gateway-ingest → client (latency SEI)
-	lastSeq     uint16
-	haveSeq     bool
+	mu         sync.Mutex
+	Frames     uint64
+	Keyframes  uint64
+	Bytes      uint64
+	RTPPackets uint64
+	RTPLost    uint64
+	FirstFrame time.Time
+	LastFrame  time.Time
+	LatSamples []time.Duration // gateway-ingest → client (latency SEI)
+	lastSeq    uint16
+	haveSeq    bool
 }
 
 // RecvSnapshot is a lock-free copy of RecvStats.

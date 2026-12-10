@@ -137,6 +137,10 @@ func (g *Gateway) recordLoop(ctx context.Context) {
 				if n > 0 {
 					g.Log.Info("retention pruned segments", "camera", cam.ID, "count", n)
 				}
+				// an active writer's .part is at most one segment old; anything older is a crash leftover
+				if p := recording.PruneParts(g.Cfg.RecordingsDir, cam.ID, 3*time.Duration(g.Cfg.SegmentSeconds)*time.Second+time.Minute); p > 0 {
+					g.Log.Info("removed stale unfinished segments", "camera", cam.ID, "count", p)
+				}
 			}
 			select {
 			case <-ctx.Done():

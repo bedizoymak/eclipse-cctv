@@ -13,10 +13,10 @@ import (
 func TestString(t *testing.T) {
 	enc := (&url.URL{Scheme: "rtsp", Host: "10.0.0.5:554", Path: "/stream1", User: url.UserPassword("admin", "p@ss/w:rd x")}).String()
 	cases := []struct {
-		name   string
-		in     string
-		leaks  []string
-		keeps  []string
+		name  string
+		in    string
+		leaks []string
+		keeps []string
 	}{
 		{"rtsp url", "dial rtsp://admin:S3cretPw@192.168.1.201:554/stream1 failed", []string{"S3cretPw", "admin:"}, []string{"192.168.1.201:554/stream1"}},
 		{"url-encoded special chars", "open " + enc, []string{"p%40ss", "w:rd", "%2Fw"}, []string{"10.0.0.5:554"}},

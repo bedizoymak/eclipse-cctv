@@ -616,6 +616,10 @@ func TestIntegrationDevicesGatewaysSignal(t *testing.T) {
 	}
 
 	// --- revocation ---
+	// review 02 N-11: a device session may not revoke the user's other devices
+	if code, _ = dev.do("DELETE", "/api/devices/"+ownerDevKey.ID, nil); code != 403 {
+		t.Fatalf("device token revoked another device: %d", code)
+	}
 	code, res = owner.do("DELETE", "/api/devices/"+devKey.ID, nil)
 	if code != 200 || res["gateway_confirmation"] != "not_guaranteed" {
 		t.Fatalf("revoke: %d %v", code, res)

@@ -130,7 +130,10 @@ func TestPairingRejections(t *testing.T) {
 		name string
 		run  func(a *ACL, sec []byte) error
 	}{
-		{"wrong secret", func(a *ACL, _ []byte) error { _, err := pair(a, gw, devIdentity(t), proto.NewPairingSecret()); return err }},
+		{"wrong secret", func(a *ACL, _ []byte) error {
+			_, err := pair(a, gw, devIdentity(t), proto.NewPairingSecret())
+			return err
+		}},
 		{"wrong gateway in proof", func(a *ACL, sec []byte) error {
 			d := devIdentity(t)
 			n := proto.NewNonce()
@@ -181,7 +184,9 @@ func TestPairingExpiry(t *testing.T) {
 	}
 }
 
-func TestPairingLockout(t *testing.T) {
+// Review 02 N-04: junk proofs must not burn legitimate codes (128-bit secrets make guessing
+// infeasible), but a burst of failures pauses pairing for the rest of the minute.
+func TestPairingJunkProofsDoNotBurnCodes(t *testing.T) {
 	a, _ := newACL(t)
 	gw := "gw_" + strings.Repeat("a", 32)
 	sec, _ := a.NewPairing(RoleAdmin, []string{"*"}, 0)
@@ -190,12 +195,26 @@ func TestPairingLockout(t *testing.T) {
 			t.Fatal("bad proof accepted")
 		}
 	}
-	// after 5 global failures the real code is burned
-	if _, err := pair(a, gw, devIdentity(t), sec); !errors.Is(err, ErrPairingRejected) {
-		t.Fatalf("code still usable after %d failures: %v", PairingMaxFailures, err)
+	if _, err := pair(a, gw, devIdentity(t), sec); err != nil {
+		t.Fatalf("legitimate code burned by junk proofs: %v", err)
 	}
 	if a.OutstandingPairings() != 0 {
-		t.Fatal("locked code still outstanding")
+		t.Fatal("code not single-use")
+	}
+}
+
+func TestPairingFailureBurstPauses(t *testing.T) {
+	a, _ := newACL(t)
+	gw := "gw_" + strings.Repeat("a", 32)
+	sec, _ := a.NewPairing(RoleAdmin, []string{"*"}, 0)
+	for i := 0; i < PairingMaxFailures*4; i++ {
+		_, _ = pair(a, gw, devIdentity(t), proto.NewPairingSecret())
+	}
+	if _, err := pair(a, gw, devIdentity(t), sec); !errors.Is(err, ErrPairingRejected) {
+		t.Fatalf("pairing not paused after a failure burst: %v", err)
+	}
+	if a.OutstandingPairings() != 1 {
+		t.Fatal("pause must not destroy outstanding codes")
 	}
 }
 

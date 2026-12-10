@@ -30,20 +30,20 @@ type StreamProbe struct {
 
 // InventoryEntry is the inventory record of one camera (no credentials, no serial numbers).
 type InventoryEntry struct {
-	ID           string               `json:"id"`
-	Host         string               `json:"ip"`
-	ProbedAt     time.Time            `json:"probed_at"`
-	RTSPOpen     bool                 `json:"rtsp_port_open"`
-	ONVIFOpen    bool                 `json:"onvif_port_open"`
-	TCPLatencyMs int64                `json:"tcp_latency_ms"`
-	ONVIFAuth    string               `json:"onvif_auth"` // ok | failed | error | not_tested
-	Device       *onvif.DeviceInfo    `json:"device,omitempty"`
-	Capabilities *onvif.Capabilities  `json:"capabilities,omitempty"`
-	Profiles     []onvif.Profile      `json:"profiles,omitempty"`
-	ClockSkewS   float64              `json:"clock_skew_s"`
+	ID           string                  `json:"id"`
+	Host         string                  `json:"ip"`
+	ProbedAt     time.Time               `json:"probed_at"`
+	RTSPOpen     bool                    `json:"rtsp_port_open"`
+	ONVIFOpen    bool                    `json:"onvif_port_open"`
+	TCPLatencyMs int64                   `json:"tcp_latency_ms"`
+	ONVIFAuth    string                  `json:"onvif_auth"` // ok | failed | error | not_tested
+	Device       *onvif.DeviceInfo       `json:"device,omitempty"`
+	Capabilities *onvif.Capabilities     `json:"capabilities,omitempty"`
+	Profiles     []onvif.Profile         `json:"profiles,omitempty"`
+	ClockSkewS   float64                 `json:"clock_skew_s"`
 	Streams      map[string]*StreamProbe `json:"streams"`
-	ONVIFError   string               `json:"onvif_error,omitempty"`
-	DurationMs   int64                `json:"probe_duration_ms"`
+	ONVIFError   string                  `json:"onvif_error,omitempty"`
+	DurationMs   int64                   `json:"probe_duration_ms"`
 }
 
 // InventoryOptions controls probing.

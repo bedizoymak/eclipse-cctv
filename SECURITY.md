@@ -12,14 +12,14 @@ This is a pre-production MVP and is not deployed publicly. Report issues private
 **Claimed, and verified by tests in this repository:**
 
 - **End-to-end media encryption.** Video travels as DTLS-SRTP directly between the gateway and the viewing device. The cloud, signaling and TURN only forward ciphertext. Both sides sign their SDP (which carries the DTLS fingerprint) with long-term P-256 keys pinned at pairing. A cloud or network attacker who swaps the fingerprint or re-signs with its own key is rejected. This was verified in the CGNAT lab (`mitm-*` runs) and by unit tests.
-- **The cloud cannot add viewers.** Gateway access is granted only by a one-time pairing code shown on the gateway's local CLI (LAN or operator). Remote RPC can only revoke. Cloud-side account control can only suspend.
+- **The cloud cannot add viewers** — *for clients whose code the cloud does not serve* (native mobile/TV apps, or the web app served from a separate pinned origin with `ECLIPSE_WEB_DIR=none`). Gateway access is granted only by a one-time pairing code shown on the gateway's local CLI (LAN or operator). Remote RPC can only revoke. Cloud-side account control can only suspend. **Caveat (review 02, H-1):** when the cloud serves the web app (the default in this MVP), a compromised cloud can ship JavaScript that pairs the browser's own key or exfiltrates decrypted frames once a user opens it. For that browser client, this claim and the E2E claim hold only while the cloud is honest (T-17).
 - **No inbound ports.** The gateway only makes outbound connections (WebSocket to the cloud, STUN/TURN, ICE). Verified behind double NAT, including symmetric CGNAT, in the lab.
 - **Recordings are encrypted at rest.** Each segment is encrypted with age (hybrid ML-KEM-768 + X25519) on the gateway. Playback is decrypted on the gateway and sent only over an E2E session.
 - **No camera credentials in the cloud.** The cloud stores no camera credentials, no footage and no private keys, and its database holds no passwords. Accounts use passkeys only; tokens are stored hashed.
 
 **Not claimed:**
 
-- Protection when the *client code* is delivered by a compromised cloud (web app served by the cloud; T-17, HIGH residual). Mitigation: install the web client from a separate signed origin, or use the native mobile/TV apps.
+- Protection when the *client code* is delivered by a compromised cloud (web app served by the cloud; T-17, HIGH residual). Mitigation: set `ECLIPSE_WEB_DIR=none`, serve the web client from a separate, pinned origin listed in `ECLIPSE_APP_ORIGINS`, or use the native mobile/TV apps.
 - Protection against a compromised gateway host or a compromised viewing device.
 - Metadata confidentiality towards the cloud: the cloud sees which device connects to which gateway, when, and roughly how much traffic flows.
 - Traffic-analysis resistance.
@@ -53,12 +53,18 @@ This is a pre-production MVP and is not deployed publicly. Report issues private
 
 ## Hardening already in place
 
-- Containers run as non-root (uid 10001) with `no-new-privileges`, CPU/memory limits, and ports bound to 127.0.0.1 only.
+- Containers run as non-root (uid 10001) with `no-new-privileges`, CPU/memory limits, and ports bound to 127.0.0.1 only. The project's own images (cloud, gateway, tools) also run with `cap_drop: [ALL]` and a read-only root file system. coturn keeps only `NET_BIND_SERVICE`, and mediamtx has all capabilities dropped. Third-party images are pinned by digest.
 - HTTP: CSP (scripts from 'self' only, no inline scripts; inline styles allowed), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and Origin checks on state-changing requests and on the gateway WebSocket. Cookies are HttpOnly and SameSite=Strict, and must be Secure in production.
-- Rate limits on auth, pairing and signaling. Pairing locks out after 5 failures.
-- Gateway: per-device session caps, main-stream caps, and a playback cap. Camera allowlists are enforced on every session and RPC. Unknown cameras are rejected.
+- Rate limits on auth, pairing and signaling. Pairing codes carry 128-bit secrets. Failed proofs do not invalidate valid codes (that would be a denial-of-service lever); instead, about 20 failures per minute pause pairing for the rest of that minute.
+- Gateway: per-device session caps (reserved atomically before ICE gathering), main-stream caps, and a playback cap. Camera allowlists are enforced on every session and RPC. Unknown and disabled cameras are rejected. Playback checks that the camera and start time inside the encrypted segment header match the requested recording.
+- Gateway admin API and `/metrics`: loopback-only by default and bearer-token protected. Compose maps no host port for it.
+- The gateway ignores cloud-provided STUN/TURN URLs that resolve to private, loopback, link-local or CGNAT addresses, so a malicious cloud cannot aim gateway traffic at the camera LAN. Locally configured overrides are trusted.
+- Replay protection survives restarts: offers signed before the gateway process started are refused during the first 60 s (the nonce cache is in memory). The nonce cache is bounded and fails closed.
+- A device session token can revoke only its own device; revoking other devices needs a passkey session.
+- The spent enrollment token file is deleted after enrollment (where the file system allows it).
+- Unfinished recording segments (`.part`) left by a crash are pruned.
 - Camera protection: a single upstream per camera×stream, a 10-minute back-off after an authentication failure (avoids account lockout), video only (audio is never set up), and read-only ONVIF calls.
-- TURN refuses to relay to private ranges, including the camera LAN.
+- TURN refuses to relay to private ranges (IPv4 and IPv6, including the camera LAN). TCP relay is disabled, and only the containerised dev gateway is allowed as a private peer.
 
 ## Production requirements
 

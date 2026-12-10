@@ -19,14 +19,15 @@ const Version = "0.1.0-mvp"
 
 // Gateway wires all gateway subsystems together.
 type Gateway struct {
-	Cfg      *Config
-	ID       *proto.Identity
-	ACL      *ACL
-	RecKeys  *recording.Keys
-	Log      *slog.Logger
-	Events   *EventStore
-	Started  time.Time
-	MediaOpt media.Options
+	Cfg         *Config
+	ID          *proto.Identity
+	ACL         *ACL
+	RecKeys     *recording.Keys
+	Log         *slog.Logger
+	Events      *EventStore
+	Started     time.Time
+	cloudAuthAt time.Time // last successful cloud authentication (guarded by mu)
+	MediaOpt    media.Options
 
 	mu       sync.Mutex
 	sources  map[string]*media.Source // key camera|stream
@@ -111,6 +112,9 @@ func (g *Gateway) sourceStats(camID, stream string) (media.Stats, bool) {
 func (g *Gateway) setCloudState(up bool, err string) {
 	g.mu.Lock()
 	g.cloudUp, g.cloudErr = up, err
+	if up {
+		g.cloudAuthAt = time.Now()
+	}
 	g.mu.Unlock()
 }
 
@@ -182,6 +186,9 @@ func (n *NonceCache) Use(key string) bool {
 		}
 	}
 	if t, ok := n.seen[key]; ok && now.Sub(t) <= n.ttl {
+		return false
+	}
+	if len(n.seen) >= 1<<16 { // still full of fresh nonces: refuse rather than grow without bound
 		return false
 	}
 	n.seen[key] = now

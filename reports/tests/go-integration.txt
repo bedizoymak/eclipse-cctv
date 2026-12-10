@@ -1,12 +1,12 @@
 === RUN   TestIntegrationOneTimeTokens
---- PASS: TestIntegrationOneTimeTokens (0.12s)
+--- PASS: TestIntegrationOneTimeTokens (0.11s)
 === RUN   TestIntegrationAuditChain
 --- PASS: TestIntegrationAuditChain (0.11s)
 === RUN   TestIntegrationPasskeyFlow
 --- PASS: TestIntegrationPasskeyFlow (0.17s)
 === RUN   TestIntegrationDevicesGatewaysSignal
 === RUN   TestIntegrationDevicesGatewaysSignal/anonymous_audit_rows_are_tenant-isolated
---- PASS: TestIntegrationDevicesGatewaysSignal (0.46s)
+--- PASS: TestIntegrationDevicesGatewaysSignal (0.48s)
     --- PASS: TestIntegrationDevicesGatewaysSignal/anonymous_audit_rows_are_tenant-isolated (0.00s)
 === RUN   TestTokens
 --- PASS: TestTokens (0.00s)
@@ -56,6 +56,7 @@
 --- PASS: TestInputHelpers (0.00s)
 === RUN   TestStaticTraversal
 --- PASS: TestStaticTraversal (0.00s)
+=== RUN   TestAppOriginCORS
+--- PASS: TestAppOriginCORS (0.00s)
 PASS
-coverage: 73.6% of statements
-ok  	eclipse.local/cctv/internal/cloud	0.894s	coverage: 73.6% of statements
+ok  	eclipse.local/cctv/internal/cloud	0.907s

@@ -42,7 +42,9 @@ func New(host string, port int, user, pass string) *Client {
 	return &Client{
 		DeviceURL: fmt.Sprintf("http://%s:%d/onvif/device_service", host, port),
 		Username:  user, Password: pass,
-		HTTP: &http.Client{Timeout: 8 * time.Second},
+		HTTP: &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse // never forward authenticated SOAP to another host
+		}},
 	}
 }
 
@@ -194,13 +196,13 @@ func (c *Client) GetDeviceInformation(ctx context.Context) (*DeviceInfo, error) 
 
 // Capabilities summarises GetCapabilities.
 type Capabilities struct {
-	Media        bool `json:"media"`
-	Events       bool `json:"events"`
-	PTZ          bool `json:"ptz"`
-	Imaging      bool `json:"imaging"`
-	Analytics    bool `json:"analytics"`
-	PullPoint    bool `json:"pullpoint"`
-	RTPOverRTSP  bool `json:"rtp_rtsp_tcp"`
+	Media       bool `json:"media"`
+	Events      bool `json:"events"`
+	PTZ         bool `json:"ptz"`
+	Imaging     bool `json:"imaging"`
+	Analytics   bool `json:"analytics"`
+	PullPoint   bool `json:"pullpoint"`
+	RTPOverRTSP bool `json:"rtp_rtsp_tcp"`
 }
 
 // GetCapabilities discovers service endpoints.

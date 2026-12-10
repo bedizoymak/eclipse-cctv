@@ -1,0 +1,176 @@
+ Image eclipse-cctv/lab-router:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 633B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 318B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.22
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 31B done
+#5 DONE 0.0s
+
+#6 [1/3] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#6 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f 0.0s done
+#6 DONE 0.0s
+
+#7 [2/3] RUN apk add --no-cache iptables iproute2 conntrack-tools tcpdump
+#7 CACHED
+
+#8 [3/3] COPY router.sh /router.sh
+#8 CACHED
+
+#9 exporting to image
+#9 exporting layers done
+#9 exporting manifest sha256:d506381cd1640d64f134b6a2ab19b05d62f477553add5408267ad7c2a7ce33b7 done
+#9 exporting config sha256:7688f471b856eb0549349fb3707013a863b7f3c7249461176c700e4f361e074d done
+#9 exporting attestation manifest sha256:12d82e146ef187968d3a19d73aa1b3696ddf015d8de2ad5532106d6d1bdb8802 0.0s done
+#9 exporting manifest list sha256:00be6f2888045f4b0ade7fd98b28e0ebc8e1f5d95f729cd54c7a652b69237fb1 0.0s done
+#9 naming to docker.io/eclipse-cctv/lab-router:dev done
+#9 unpacking to docker.io/eclipse-cctv/lab-router:dev done
+#9 DONE 0.1s
+
+#10 resolving provenance for metadata file
+#10 DONE 0.0s
+ Image eclipse-cctv/lab-router:dev Built 
+ Network eclipse-cctv-lab_lab_home Creating 
+ Network eclipse-cctv-lab_lab_remote Creating 
+ Network eclipse-cctv-lab_lab_home Creating 
+ Network eclipse-cctv-lab_lab_remote Creating 
+ Network eclipse-cctv-lab_lab_db Creating 
+ Network eclipse-cctv-lab_lab_cgnat Creating 
+ Network eclipse-cctv-lab_lab_inet Creating 
+ Network eclipse-cctv-lab_lab_db Creating 
+ Network eclipse-cctv-lab_lab_cgnat Creating 
+ Network eclipse-cctv-lab_lab_inet Creating 
+ Network eclipse-cctv-lab_lab_remote Created 
+ Network eclipse-cctv-lab_lab_remote Created 
+ Network eclipse-cctv-lab_lab_db Created 
+ Network eclipse-cctv-lab_lab_db Created 
+ Container eclipse-cctv-lab-postgres-1 Creating 
+ Network eclipse-cctv-lab_lab_home Created 
+ Network eclipse-cctv-lab_lab_home Created 
+ Container eclipse-cctv-lab-cam-ns-1 Creating 
+ Network eclipse-cctv-lab_lab_cgnat Created 
+ Network eclipse-cctv-lab_lab_cgnat Created 
+ Network eclipse-cctv-lab_lab_inet Created 
+ Network eclipse-cctv-lab_lab_inet Created 
+ Container eclipse-cctv-lab-cloud-ns-1 Creating 
+ Container eclipse-cctv-lab-remote-router-1 Creating 
+ Container eclipse-cctv-lab-cgnat-router-1 Creating 
+ Container eclipse-cctv-lab-turn-ns-1 Creating 
+ Container eclipse-cctv-lab-cam-ns-1 Created 
+ Container eclipse-cctv-lab-cam-sim-1 Creating 
+ Container eclipse-cctv-lab-postgres-1 Created 
+ Container eclipse-cctv-lab-remote-router-1 Created 
+ Container eclipse-cctv-lab-remote-ns-1 Creating 
+ Container eclipse-cctv-lab-cloud-ns-1 Created 
+ Container eclipse-cctv-lab-cloud-1 Creating 
+ Container eclipse-cctv-lab-cgnat-router-1 Created 
+ Container eclipse-cctv-lab-home-router-1 Creating 
+ Container eclipse-cctv-lab-turn-ns-1 Created 
+ Container eclipse-cctv-lab-coturn-1 Creating 
+ Container eclipse-cctv-lab-cam-sim-1 Created 
+ Container eclipse-cctv-lab-cam-pub-1 Creating 
+ Container eclipse-cctv-lab-home-router-1 Created 
+ Container eclipse-cctv-lab-home-ns-1 Creating 
+ Container eclipse-cctv-lab-remote-ns-1 Created 
+ Container eclipse-cctv-lab-client-1 Creating 
+ Container eclipse-cctv-lab-cloud-1 Created 
+ Container eclipse-cctv-lab-coturn-1 Created 
+ Container eclipse-cctv-lab-cam-pub-1 Created 
+ Container eclipse-cctv-lab-home-ns-1 Created 
+ Container eclipse-cctv-lab-gateway-1 Creating 
+ Container eclipse-cctv-lab-client-1 Created 
+ Container eclipse-cctv-lab-gateway-1 Created 
+ Container eclipse-cctv-lab-cam-ns-1 Starting 
+ Container eclipse-cctv-lab-cgnat-router-1 Starting 
+ Container eclipse-cctv-lab-remote-router-1 Starting 
+ Container eclipse-cctv-lab-postgres-1 Starting 
+ Container eclipse-cctv-lab-turn-ns-1 Starting 
+ Container eclipse-cctv-lab-cloud-ns-1 Starting 
+ Container eclipse-cctv-lab-cam-ns-1 Started 
+ Container eclipse-cctv-lab-cam-sim-1 Starting 
+ Container eclipse-cctv-lab-cgnat-router-1 Started 
+ Container eclipse-cctv-lab-home-router-1 Starting 
+ Container eclipse-cctv-lab-remote-router-1 Started 
+ Container eclipse-cctv-lab-remote-ns-1 Starting 
+ Container eclipse-cctv-lab-postgres-1 Started 
+ Container eclipse-cctv-lab-postgres-1 Waiting 
+ Container eclipse-cctv-lab-turn-ns-1 Started 
+ Container eclipse-cctv-lab-coturn-1 Starting 
+ Container eclipse-cctv-lab-cloud-ns-1 Started 
+ Container eclipse-cctv-lab-cam-sim-1 Started 
+ Container eclipse-cctv-lab-cam-pub-1 Starting 
+ Container eclipse-cctv-lab-home-router-1 Started 
+ Container eclipse-cctv-lab-home-ns-1 Starting 
+ Container eclipse-cctv-lab-remote-ns-1 Started 
+ Container eclipse-cctv-lab-client-1 Starting 
+ Container eclipse-cctv-lab-coturn-1 Started 
+ Container eclipse-cctv-lab-cam-pub-1 Started 
+ Container eclipse-cctv-lab-home-ns-1 Started 
+ Container eclipse-cctv-lab-gateway-1 Starting 
+ Container eclipse-cctv-lab-client-1 Started 
+ Container eclipse-cctv-lab-gateway-1 Started 
+ Container eclipse-cctv-lab-postgres-1 Healthy 
+ Container eclipse-cctv-lab-cloud-1 Starting 
+ Container eclipse-cctv-lab-cloud-1 Started 
+ Container eclipse-cctv-lab-cam-ns-1 Running 
+ Container eclipse-cctv-lab-home-ns-1 Running 
+ Container eclipse-cctv-lab-home-router-1 Running 
+ Container eclipse-cctv-lab-cgnat-router-1 Running 
+ Container eclipse-cctv-lab-cam-sim-1 Running 
+ Container eclipse-cctv-lab-gateway-1 Creating 
+ Container eclipse-cctv-lab-gateway-1 Created 
+ Container eclipse-cctv-lab-gateway-1 Starting 
+ Container eclipse-cctv-lab-gateway-1 Started 
+{
+  "device": "dev_zd47jq6mcmedpv4xnlmn54mvr4hwxnhw",
+  "paired": "gw_bccvw6hxe4lhxsmyn5nwabgpsgh2fpci",
+  "role": "admin"
+}
+# CGNAT lab results (2026-12-10T03:26:05Z)
+
+```
+-- topology: gateway behind home NAT + carrier NAT; client behind its own NAT
+default via 10.89.10.2 dev eth0 
+10.89.10.0/24 dev eth0 proto kernel scope link src 10.89.10.10 
+-- no inbound path: connecting from the client to the carrier NAT's public address (gateway API 18081, ICE 18555)
+blocked (no port forwarding)
+blocked (private LAN not routable)
+-- no real Internet from the lab (masquerade disabled)
+client: no Internet access (expected)
+gateway: no Internet access (expected)
+cloud: no Internet access (expected)
+-- cone NAT on both sides
+cone-direct                  ok=true pair=host/prflx first_frame_ms=1034 fps=20 loss=0 err=
+cone-forced-relay            ok=true pair=relay/prflx first_frame_ms=2071 fps=20 loss=0 err=
+-- MITM: cloud rewrites the gateway's signed answer
+mitm-sdp                     ok=false pair= first_frame_ms=0 fps=0 loss=0 err=answer rejected: envelope: bad signature
+mitm-sig                     ok=false pair= first_frame_ms=0 fps=0 loss=0 err=answer rejected: envelope: bad signature
+mitm-attacker-key            ok=false pair= first_frame_ms=0 fps=0 loss=0 err=answer rejected: envelope: bad signature
+-- unauthorized device (linked to the account, never paired with the gateway)
+unauthorized: "error": "gateway not paired (no pinned key)"
+-- symmetric carrier NAT (CGNAT with random port allocation)
+gateway cloud reconnect after CGNAT re-map: 21.6 s
+symmetric-auto               ok=true pair=host/relay first_frame_ms=5710 fps=20 loss=0 err=
+symmetric-forced-relay       ok=true pair=relay/prflx first_frame_ms=2052 fps=19.99 loss=0 err=
+gateway reconnect after CGNAT restore: 14.1 s
+-- cloud restart
+gateway reconnect after cloud restart: 1.4 s (cloud listening again after 0.4 s)
+after-cloud-restart          ok=true pair=host/prflx first_frame_ms=1042 fps=20 loss=0 err=
+-- Internet outage (carrier uplink cut 20 s)
+gateway reconnect after outage: 20.5 s
+after-outage                 ok=true pair=host/prflx first_frame_ms=1077 fps=20.01 loss=0 err=
+-- revocation: gateway-side revoke of the probe via admin RPC, then live must fail
+revoke receipt: "receipt" 
+after-revoke                 ok=false pair= first_frame_ms=0 fps=0 loss=0 err=HTTP 403: unauthorized
+```

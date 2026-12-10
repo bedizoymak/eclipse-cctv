@@ -231,12 +231,12 @@ func (r *Reader) Close() error { return r.f.Close() }
 
 // Segment describes a finished segment file.
 type Segment struct {
-	ID      string    `json:"id"` // "<camera>/<start-ms>"
-	Camera  string    `json:"camera"`
-	Start   time.Time `json:"start"`
-	End     time.Time `json:"end"` // approximate: modification time
-	Bytes   int64     `json:"bytes"`
-	path    string
+	ID     string    `json:"id"` // "<camera>/<start-ms>"
+	Camera string    `json:"camera"`
+	Start  time.Time `json:"start"`
+	End    time.Time `json:"end"` // approximate: modification time
+	Bytes  int64     `json:"bytes"`
+	path   string
 }
 
 // Path returns the file path.
@@ -308,4 +308,26 @@ func Prune(dir, camera string, maxAge time.Duration, maxBytes int64) (int, error
 		}
 	}
 	return removed, nil
+}
+
+// PruneParts removes unfinished segments (".part") older than maxAge, left behind by a crash or a
+// hard kill (review 02 N-08). Their content is not playable without a final authenticated close.
+func PruneParts(dir, camera string, maxAge time.Duration) int {
+	cdir := filepath.Join(dir, camera)
+	entries, err := os.ReadDir(cdir)
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), Ext+".part") {
+			continue
+		}
+		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > maxAge {
+			if os.Remove(filepath.Join(cdir, e.Name())) == nil {
+				n++
+			}
+		}
+	}
+	return n
 }
