@@ -1,0 +1,82 @@
+{
+  "duration_s": 8,
+  "gateway": "gw_cavdnzkmz5xz4smo33rr3atqvftuuwdf",
+  "mode": "live",
+  "requested": 4,
+  "sessions": [
+    {
+      "camera": "CAM-01",
+      "ok": true,
+      "signal_ms": 463,
+      "connect_ms": 828,
+      "first_frame_ms": 840,
+      "frames": 121,
+      "keyframes": 4,
+      "fps": 15.01,
+      "kbps": 30.39,
+      "rtp_packets": 145,
+      "rtp_lost": 0,
+      "loss_pct": 0,
+      "latency_samples": 0,
+      "ice_pair": "host/host"
+    },
+    {
+      "camera": "CAM-06",
+      "ok": true,
+      "signal_ms": 470,
+      "connect_ms": 835,
+      "first_frame_ms": 864,
+      "frames": 115,
+      "keyframes": 2,
+      "fps": 14.28,
+      "kbps": 75.07,
+      "rtp_packets": 153,
+      "rtp_lost": 0,
+      "loss_pct": 0,
+      "latency_samples": 0,
+      "ice_pair": "host/host"
+    },
+    {
+      "camera": "CAM-10",
+      "ok": true,
+      "signal_ms": 506,
+      "connect_ms": 870,
+      "first_frame_ms": 894,
+      "frames": 120,
+      "keyframes": 4,
+      "fps": 15.06,
+      "kbps": 47.61,
+      "rtp_packets": 160,
+      "rtp_lost": 0,
+      "loss_pct": 0,
+      "latency_samples": 0,
+      "ice_pair": "host/host"
+    },
+    {
+      "camera": "CAM-18",
+      "ok": true,
+      "signal_ms": 499,
+      "connect_ms": 845,
+      "first_frame_ms": 894,
+      "frames": 133,
+      "keyframes": 2,
+      "fps": 16.66,
+      "kbps": 94.18,
+      "rtp_packets": 181,
+      "rtp_lost": 0,
+      "loss_pct": 0,
+      "latency_samples": 0,
+      "ice_pair": "host/host"
+    }
+  ],
+  "stream": "sub",
+  "succeeded": 4,
+  "summary": {
+    "first_frame_ms_avg": 873,
+    "first_frame_ms_max": 894,
+    "fps_avg": 15.25,
+    "kbps_total": 247.25,
+    "latency_avg_ms": 0,
+    "latency_p95_ms_max": 0
+  }
+}

@@ -864,3 +864,50 @@ func TestOfferPredatingRestartRejected(t *testing.T) {
 		t.Fatalf("pre-restart offer: got %v, want ErrReplay", err)
 	}
 }
+
+// Review 03 R3-05: limit reservations must be atomic under concurrent offers.
+func TestCheckLimitsConcurrentReservations(t *testing.T) {
+	h := newHarness(t)
+	off := &proto.SessionOffer{Mode: proto.ModeLive, Stream: "main"}
+	var mu sync.Mutex
+	var releases []func()
+	var wg sync.WaitGroup
+	for i := 0; i < 32; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if rel, err := h.rtc.checkLimits("dev_concurrent", off); err == nil {
+				mu.Lock()
+				releases = append(releases, rel)
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if got, want := len(releases), h.g.Cfg.MainPerDevice(); got != want {
+		t.Fatalf("concurrent main reservations: got %d, want exactly %d", got, want)
+	}
+	for _, rel := range releases {
+		rel()
+	}
+	rel, err := h.rtc.checkLimits("dev_concurrent", off)
+	if err != nil {
+		t.Fatalf("slot not released: %v", err)
+	}
+	rel()
+}
+
+func TestPinICEURLLiterals(t *testing.T) {
+	for in, want := range map[string]string{
+		"stun:203.0.113.7:3478":                 "stun:203.0.113.7:3478",
+		"turns:198.51.100.9:5349?transport=tcp": "turns:198.51.100.9:5349?transport=tcp",
+		"turn:203.0.113.7:3478?transport=udp":   "turn:203.0.113.7:3478?transport=udp",
+	} {
+		if got, ok := pinICEURL(in); !ok || got != want {
+			t.Errorf("pinICEURL(%q) = %q,%v", in, got, ok)
+		}
+	}
+	if _, ok := pinICEURL("turn:10.0.0.1:3478"); ok {
+		t.Error("private literal accepted")
+	}
+}

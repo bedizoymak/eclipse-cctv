@@ -48,7 +48,9 @@ while (-not $p.HasExited) {
   if ($pending.Count -gt 0 -and $el -ge $pending[0] * 60) {
     $pending.RemoveAt(0)
     $rt = (Get-Date).ToUniversalTime()
-    docker compose -p eclipse-cctv restart cloud *> $null
+    # docker writes progress to stderr; run it through cmd so PowerShell does not treat that as an error
+    cmd /c "docker compose -p eclipse-cctv restart cloud >NUL 2>&1"
+    if ($LASTEXITCODE -ne 0) { Write-Warning "cloud restart exited with $LASTEXITCODE" }
     $restarts.Add([pscustomobject]@{ at_utc = $rt.ToString('o'); t_s = [math]::Round($el) })
   }
 }

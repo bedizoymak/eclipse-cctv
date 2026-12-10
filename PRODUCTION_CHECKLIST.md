@@ -8,8 +8,8 @@ Status: ✅ done in the MVP · ⬜ open · ⚠️ partially done.
 | # | Item | Status | Notes |
 |---|---|---|---|
 | P-01 | TLS in front of the cloud (HTTPS + WSS), HSTS, `ECLIPSE_COOKIE_SECURE=true`, real `ECLIPSE_PUBLIC_ORIGIN` / `ECLIPSE_RP_ID` | ⬜ | Passkeys require a real domain. |
-| P-02 | TURN over TLS (`turns:` on 5349), public relay range firewalled to 49160–49200/udp, `allowed-peer-ip` **unset** (no private peers) | ⬜ | The dev default allows only 10.88.2.30, for the containerised gateway. |
-| P-03 | Web client not served by the cloud: `ECLIPSE_WEB_DIR=none`, web app hosted on a separate, versioned, signed origin listed in `ECLIPSE_APP_ORIGINS`; or native apps only | ⬜ | KI-01 / T-17 (HIGH). Without this, the browser client's E2E guarantee depends on the cloud being honest. |
+| P-02 | TURN over TLS (`turns:` on 5349), public relay range firewalled to 49160–49200/udp, `TURN_ALLOWED_PEERS` **unset** (no private peers) | ⬜ | The dev compose sets 10.88.2.30, for the containerised gateway only. |
+| P-03 | Web client not served by the cloud: implement browser device-key (Bearer) authentication, host the web app on a separate, versioned, signed origin listed in `ECLIPSE_APP_ORIGINS`, and set `ECLIPSE_WEB_DIR=none`; or ship native apps only | ⬜ | KI-01 / T-17 (HIGH). Without this, the browser client's E2E guarantee depends on the cloud being honest. |
 | P-04 | Camera network isolation per [NETWORK_ISOLATION.md](NETWORK_ISOLATION.md): camera VLAN, gateway as the only client, cameras without Internet | ⬜ | Documented only, not applied in the mission. |
 | P-05 | Gateway identity key in TPM/secure element; recording identity kept offline or TPM-wrapped; separate encrypted volumes | ⬜ | KI-16 (N-07). |
 | P-06 | Secrets from a secret manager (not environment variables) for the camera password and enrollment token | ⚠️ | Vault-injected environment today. Docker secrets for the dev stack. |
@@ -40,7 +40,7 @@ Status: ✅ done in the MVP · ⬜ open · ⚠️ partially done.
 |---|---|---|
 | P-30 | Database backups (encrypted, tested restore) | ⬜ |
 | P-31 | Offline backup of gateway `keys/` (gateway key, recording key, admin token) | ⬜ |
-| P-32 | Monitoring: cloud `/api/health`, gateway `/healthz` + `/metrics` (scraped locally with the admin token), TURN usage | ⬜ |
+| P-32 | Monitoring: cloud `/api/health`, gateway `/healthz` + `/metrics` (JSON, read locally with the admin token), TURN usage | ⬜ |
 | P-33 | Log retention and access policy (logs contain device IDs, not secrets) | ⬜ |
 | P-34 | Daytime benchmark with real bitrates; capacity plan for TURN bandwidth (KI-12) | ⬜ |
 | P-35 | Glass-to-glass latency measurement with a filmed clock (KI-13) | ⬜ |

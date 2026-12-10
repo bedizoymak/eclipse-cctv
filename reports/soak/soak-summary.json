@@ -1,0 +1,337 @@
+﻿{
+    "started_utc":  "2026-12-10T03:37:06.5204751Z",
+    "minutes":  20,
+    "cameras":  "CAM-01,CAM-02,CAM-03,CAM-04",
+    "sessions":  [
+                     {
+                         "camera":  "CAM-01",
+                         "ok":  true,
+                         "fps":  14.99,
+                         "loss_pct":  0,
+                         "frames":  17993,
+                         "error":  null
+                     },
+                     {
+                         "camera":  "CAM-02",
+                         "ok":  true,
+                         "fps":  14.99,
+                         "loss_pct":  0,
+                         "frames":  17992,
+                         "error":  null
+                     },
+                     {
+                         "camera":  "CAM-03",
+                         "ok":  true,
+                         "fps":  14.99,
+                         "loss_pct":  0,
+                         "frames":  17992,
+                         "error":  null
+                     },
+                     {
+                         "camera":  "CAM-04",
+                         "ok":  true,
+                         "fps":  14.99,
+                         "loss_pct":  0,
+                         "frames":  17993,
+                         "error":  null
+                     }
+                 ],
+    "ws_mb_first":  39.8,
+    "ws_mb_last":  33.4,
+    "ws_mb_max":  46.9,
+    "cpu_pct_host_avg":  0.19,
+    "cloud_restarts":  [
+                           {
+                               "at_utc":  "2026-12-10T03:42:06.7341969Z",
+                               "t_s":  300,
+                               "reconnect_s":  1.6
+                           },
+                           {
+                               "at_utc":  "2026-12-10T03:49:07.7385943Z",
+                               "t_s":  721,
+                               "reconnect_s":  1.7
+                           }
+                       ],
+    "samples":  [
+                    {
+                        "t_s":  30,
+                        "ws_mb":  39.8,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.29,
+                        "handles":  325
+                    },
+                    {
+                        "t_s":  60,
+                        "ws_mb":  41.8,
+                        "private_mb":  77.7,
+                        "cpu_pct_host":  0.17,
+                        "handles":  327
+                    },
+                    {
+                        "t_s":  90,
+                        "ws_mb":  44.3,
+                        "private_mb":  80.3,
+                        "cpu_pct_host":  0.2,
+                        "handles":  327
+                    },
+                    {
+                        "t_s":  120,
+                        "ws_mb":  46.7,
+                        "private_mb":  82.7,
+                        "cpu_pct_host":  0.25,
+                        "handles":  325
+                    },
+                    {
+                        "t_s":  150,
+                        "ws_mb":  46.9,
+                        "private_mb":  82.8,
+                        "cpu_pct_host":  0.17,
+                        "handles":  325
+                    },
+                    {
+                        "t_s":  180,
+                        "ws_mb":  38.9,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.18,
+                        "handles":  325
+                    },
+                    {
+                        "t_s":  210,
+                        "ws_mb":  37.9,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.23,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  240,
+                        "ws_mb":  36.4,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.19,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  270,
+                        "ws_mb":  35,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.18,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  300,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.21,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  331,
+                        "ws_mb":  33.1,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.14,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  361,
+                        "ws_mb":  33.2,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.21,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  391,
+                        "ws_mb":  33,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.17,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  421,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.17,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  451,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.16,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  481,
+                        "ws_mb":  32.5,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.21,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  511,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.16,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  541,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.21,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  571,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.17,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  601,
+                        "ws_mb":  32.4,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.2,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  631,
+                        "ws_mb":  32.4,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.14,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  661,
+                        "ws_mb":  32.4,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.15,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  691,
+                        "ws_mb":  32.4,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.17,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  721,
+                        "ws_mb":  32.5,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.17,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  752,
+                        "ws_mb":  32.5,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.15,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  782,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.13,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  812,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.15,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  842,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.19,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  872,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.21,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  902,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.19,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  932,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.18,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  962,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.15,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  992,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.16,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  1022,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.19,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  1052,
+                        "ws_mb":  32.6,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.18,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  1082,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.23,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  1112,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.2,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  1142,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.22,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  1172,
+                        "ws_mb":  32.7,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.18,
+                        "handles":  323
+                    },
+                    {
+                        "t_s":  1202,
+                        "ws_mb":  33.4,
+                        "private_mb":  75.8,
+                        "cpu_pct_host":  0.2,
+                        "handles":  311
+                    }
+                ]
+}

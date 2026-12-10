@@ -12,14 +12,14 @@ This is a pre-production MVP and is not deployed publicly. Report issues private
 **Claimed, and verified by tests in this repository:**
 
 - **End-to-end media encryption.** Video travels as DTLS-SRTP directly between the gateway and the viewing device. The cloud, signaling and TURN only forward ciphertext. Both sides sign their SDP (which carries the DTLS fingerprint) with long-term P-256 keys pinned at pairing. A cloud or network attacker who swaps the fingerprint or re-signs with its own key is rejected. This was verified in the CGNAT lab (`mitm-*` runs) and by unit tests.
-- **The cloud cannot add viewers** — *for clients whose code the cloud does not serve* (native mobile/TV apps, or the web app served from a separate pinned origin with `ECLIPSE_WEB_DIR=none`). Gateway access is granted only by a one-time pairing code shown on the gateway's local CLI (LAN or operator). Remote RPC can only revoke. Cloud-side account control can only suspend. **Caveat (review 02, H-1):** when the cloud serves the web app (the default in this MVP), a compromised cloud can ship JavaScript that pairs the browser's own key or exfiltrates decrypted frames once a user opens it. For that browser client, this claim and the E2E claim hold only while the cloud is honest (T-17).
+- **The cloud cannot add viewers** — *for clients whose code the cloud does not serve* (native mobile/TV apps; a separately served web app is planned but not yet supported, see the note below). Gateway access is granted only by a one-time pairing code shown on the gateway's local CLI (LAN or operator). Remote RPC can only revoke. Cloud-side account control can only suspend. **Caveat (review 02, H-1):** when the cloud serves the web app (the default in this MVP), a compromised cloud can ship JavaScript that pairs the browser's own key or exfiltrates decrypted frames once a user opens it. For that browser client, this claim and the E2E claim hold only while the cloud is honest (T-17).
 - **No inbound ports.** The gateway only makes outbound connections (WebSocket to the cloud, STUN/TURN, ICE). Verified behind double NAT, including symmetric CGNAT, in the lab.
 - **Recordings are encrypted at rest.** Each segment is encrypted with age (hybrid ML-KEM-768 + X25519) on the gateway. Playback is decrypted on the gateway and sent only over an E2E session.
 - **No camera credentials in the cloud.** The cloud stores no camera credentials, no footage and no private keys, and its database holds no passwords. Accounts use passkeys only; tokens are stored hashed.
 
 **Not claimed:**
 
-- Protection when the *client code* is delivered by a compromised cloud (web app served by the cloud; T-17, HIGH residual). Mitigation: set `ECLIPSE_WEB_DIR=none`, serve the web client from a separate, pinned origin listed in `ECLIPSE_APP_ORIGINS`, or use the native mobile/TV apps.
+- Protection when the *client code* is delivered by a compromised cloud (web app served by the cloud; T-17, HIGH residual). Mitigation available today: use the native mobile/TV apps, or set `ECLIPSE_WEB_DIR=none` to switch the cloud-served browser client off. **Note (review 03, R3-02):** a separately served web origin is *not yet usable*. The current web client authenticates with same-origin cookies, and app origins are Bearer-only, so `ECLIPSE_WEB_DIR=none` today simply turns the browser client off. Making it work needs browser device-key (Bearer) authentication in the web client.
 - Protection against a compromised gateway host or a compromised viewing device.
 - Metadata confidentiality towards the cloud: the cloud sees which device connects to which gateway, when, and roughly how much traffic flows.
 - Traffic-analysis resistance.
@@ -36,7 +36,7 @@ This is a pre-production MVP and is not deployed publicly. Report issues private
 | User authentication | WebAuthn passkeys (UV required) | go-webauthn v0.18.2 |
 | Session tokens | 256-bit random, stored as SHA-256 | Go `crypto/rand` |
 | TURN credentials | coturn REST API (HMAC-SHA1 time-limited, 10 min) | coturn 4.19.2 |
-| Audit log | SHA-256 hash chain | — |
+| Audit log | SHA-256 hash chain (tamper-evident against partial edits; an attacker who controls the database can recompute the whole chain, so it is not proof against a full cloud compromise) | — |
 
 ## Secrets handling
 
@@ -58,13 +58,13 @@ This is a pre-production MVP and is not deployed publicly. Report issues private
 - Rate limits on auth, pairing and signaling. Pairing codes carry 128-bit secrets. Failed proofs do not invalidate valid codes (that would be a denial-of-service lever); instead, about 20 failures per minute pause pairing for the rest of that minute.
 - Gateway: per-device session caps (reserved atomically before ICE gathering), main-stream caps, and a playback cap. Camera allowlists are enforced on every session and RPC. Unknown and disabled cameras are rejected. Playback checks that the camera and start time inside the encrypted segment header match the requested recording.
 - Gateway admin API and `/metrics`: loopback-only by default and bearer-token protected. Compose maps no host port for it.
-- The gateway ignores cloud-provided STUN/TURN URLs that resolve to private, loopback, link-local or CGNAT addresses, so a malicious cloud cannot aim gateway traffic at the camera LAN. Locally configured overrides are trusted.
-- Replay protection survives restarts: offers signed before the gateway process started are refused during the first 60 s (the nonce cache is in memory). The nonce cache is bounded and fails closed.
+- The gateway ignores cloud-provided STUN/TURN URLs that resolve to private, loopback, link-local or CGNAT addresses or use privileged non-TURN ports. Host names in `stun:`/`turn:` URLs are replaced by the checked public address, so a second DNS answer cannot redirect them (DNS rebinding). `turns:` keeps its name for TLS; a rebinding there reaches at most a TLS handshake with a LAN host. Locally configured overrides are trusted.
+- Replay protection across restarts is partial: the nonce cache is in memory, so during the first 60 s after a restart offers signed *before* the process started are refused. An offer stamped up to 60 s in the future before the restart could still be replayed once (review 03 R3-03; KI-03). The nonce cache is bounded and fails closed.
 - A device session token can revoke only its own device; revoking other devices needs a passkey session.
 - The spent enrollment token file is deleted after enrollment (where the file system allows it).
 - Unfinished recording segments (`.part`) left by a crash are pruned.
 - Camera protection: a single upstream per camera×stream, a 10-minute back-off after an authentication failure (avoids account lockout), video only (audio is never set up), and read-only ONVIF calls.
-- TURN refuses to relay to private ranges (IPv4 and IPv6, including the camera LAN). TCP relay is disabled, and only the containerised dev gateway is allowed as a private peer.
+- TURN refuses to relay to private ranges (IPv4 and IPv6, including the camera LAN). TCP relay is disabled. No private peer is allowed unless `TURN_ALLOWED_PEERS` is set (the dev compose sets only the containerised gateway, 10.88.2.30).
 
 ## Production requirements
 

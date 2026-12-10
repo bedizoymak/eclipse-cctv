@@ -145,8 +145,8 @@ Listens on `ECLIPSE_LOCAL_API_ADDR` (default `127.0.0.1:18081`, loopback only; C
 
 | Method & path | Purpose |
 |---|---|
-| `GET /healthz` | `{cloud, cameras, cameras_online, sessions}` |
-| `GET /metrics` | Prometheus-style counters (sessions, frames, bytes, per-camera health) |
+| `GET /healthz` | `{ok, gateway_id, version, cloud_connected, cameras, cameras_online, sessions}` |
+| `GET /metrics` | JSON (not Prometheus format): `{sources, sessions, health}`: per-stream upstream stats, active sessions with frame/byte counters, per-camera health |
 | `POST /admin/pairings` | `{role, cameras, ttl_min ≤ 60}` → `{code, gateway_id, role, cameras}` (one-time pairing code) |
 | `GET /admin/devices` | ACL entries |
 | `POST /admin/devices/{id}/revoke` | Revoke (permanent) |

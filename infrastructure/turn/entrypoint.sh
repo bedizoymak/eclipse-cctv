@@ -23,9 +23,9 @@ user-quota=24
 total-quota=400
 max-bps=8000000
 no-tcp-relay
-# Protect private networks (camera LAN!) from TURN relay abuse. Only the containerised dev
-# gateway (10.88.2.30) is allowed explicitly; production deployments leave this unset.
-allowed-peer-ip=${TURN_ALLOWED_PEERS:-10.88.2.30}
+# Protect private networks (camera LAN!) from TURN relay abuse. No private peer is allowed unless
+# TURN_ALLOWED_PEERS is set (dev compose: the containerised gateway 10.88.2.30 only).
+${TURN_ALLOWED_PEERS:+allowed-peer-ip=${TURN_ALLOWED_PEERS}}
 denied-peer-ip=0.0.0.0-0.255.255.255
 denied-peer-ip=10.0.0.0-10.255.255.255
 denied-peer-ip=100.64.0.0-100.127.255.255

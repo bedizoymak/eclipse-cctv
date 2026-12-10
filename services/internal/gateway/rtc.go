@@ -691,13 +691,70 @@ func (r *RTC) safeCloudICEURLs(urls []string) []string {
 	}
 	out := urls[:0:0]
 	for _, u := range urls {
-		if iceURLIsPublic(u) {
-			out = append(out, u)
+		if pinned, ok := pinICEURL(u); ok {
+			out = append(out, pinned)
 		} else {
 			r.g.Log.Warn("ignoring cloud ICE server in private address space", "url", u)
 		}
 	}
 	return out
+}
+
+// pinICEURL checks a cloud-provided ICE URL and, for plain stun:/turn: URLs with a host name,
+// replaces the name with the public address it resolved to. Pion would otherwise resolve the name
+// a second time, and a malicious DNS answer could then point into the LAN (DNS rebinding, review 03
+// R3-01). turns: keeps its name for TLS server authentication; a rebinding attacker there only gets
+// a TLS ClientHello to a LAN host, which cannot present a valid certificate.
+func pinICEURL(u string) (string, bool) {
+	if !iceURLIsPublic(u) {
+		return "", false
+	}
+	scheme, rest, _ := strings.Cut(u, ":")
+	query := ""
+	if i := strings.IndexByte(rest, '?'); i >= 0 {
+		rest, query = rest[:i], rest[i:]
+	}
+	host, port, err := net.SplitHostPort(rest)
+	if err != nil {
+		host, port = strings.Trim(rest, "[]"), ""
+	}
+	if net.ParseIP(host) != nil || strings.EqualFold(scheme, "turns") || strings.EqualFold(scheme, "stuns") {
+		return u, true
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil {
+		return "", false
+	}
+	for _, a := range addrs {
+		if ip4 := a.IP.To4(); ip4 != nil && isPublicIP(ip4) { // gateway ICE is UDP4-only
+			hp := ip4.String()
+			if port != "" {
+				hp = net.JoinHostPort(hp, port)
+			}
+			return scheme + ":" + hp + query, true
+		}
+	}
+	return "", false
+}
+
+func isPublicIP(ip net.IP) bool {
+	return !(ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() ||
+		ip.IsMulticast() || ip.IsInterfaceLocalMulticast() || cgnat.Contains(ip))
+}
+
+// iceServerPortOK limits cloud-provided ICE servers to the usual STUN/TURN ports or unprivileged
+// ports, so the cloud cannot aim gateway traffic at well-known service ports.
+func iceServerPortOK(port string) bool {
+	if port == "" {
+		return true // scheme default (3478 / 5349)
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil || n <= 0 || n > 65535 {
+		return false
+	}
+	return n == 443 || n == 3478 || n == 5349 || n >= 1024
 }
 
 func iceURLIsPublic(u string) bool {
@@ -709,8 +766,11 @@ func iceURLIsPublic(u string) bool {
 		rest = rest[:i]
 	}
 	host := rest
-	if h, _, err := net.SplitHostPort(rest); err == nil {
+	if h, p, err := net.SplitHostPort(rest); err == nil {
 		host = h
+		if !iceServerPortOK(p) {
+			return false
+		}
 	}
 	host = strings.Trim(host, "[]")
 	if host == "" || strings.EqualFold(host, "localhost") {
@@ -730,8 +790,7 @@ func iceURLIsPublic(u string) bool {
 		}
 	}
 	for _, ip := range ips {
-		if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() ||
-			ip.IsMulticast() || ip.IsInterfaceLocalMulticast() || cgnat.Contains(ip) {
+		if !isPublicIP(ip) {
 			return false
 		}
 	}

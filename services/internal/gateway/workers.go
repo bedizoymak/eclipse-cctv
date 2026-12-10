@@ -131,17 +131,22 @@ func (g *Gateway) recordLoop(ctx context.Context) {
 		defer wg.Done()
 		t := time.NewTicker(5 * time.Minute)
 		defer t.Stop()
+		first := true
 		for {
 			for _, cam := range g.Cfg.Cameras {
 				n, _ := recording.Prune(g.Cfg.RecordingsDir, cam.ID, time.Duration(g.Cfg.RetentionHours)*time.Hour, int64(g.Cfg.RetentionMB)<<20)
 				if n > 0 {
 					g.Log.Info("retention pruned segments", "camera", cam.ID, "count", n)
 				}
-				// an active writer's .part is at most one segment old; anything older is a crash leftover
-				if p := recording.PruneParts(g.Cfg.RecordingsDir, cam.ID, 3*time.Duration(g.Cfg.SegmentSeconds)*time.Second+time.Minute); p > 0 {
-					g.Log.Info("removed stale unfinished segments", "camera", cam.ID, "count", p)
+				// only on the first pass (process start): older .part files are leftovers of a previous
+				// process; later passes could hit a live writer whose camera has stalled (review 03 R3-08)
+				if first {
+					if p := recording.PruneParts(g.Cfg.RecordingsDir, cam.ID, 3*time.Duration(g.Cfg.SegmentSeconds)*time.Second+time.Minute); p > 0 {
+						g.Log.Info("removed stale unfinished segments", "camera", cam.ID, "count", p)
+					}
 				}
 			}
+			first = false
 			select {
 			case <-ctx.Done():
 				return

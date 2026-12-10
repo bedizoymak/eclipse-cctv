@@ -155,7 +155,7 @@ All variables are listed with comments in [.env.example](.env.example). The ones
 | `ECLIPSE_PUBLIC_ORIGIN`, `ECLIPSE_RP_ID` | `http://localhost:18080`, `localhost` | `https://<domain>`, `<domain>` |
 | `ECLIPSE_COOKIE_SECURE` | `false` | `true` |
 | `ECLIPSE_TRUST_PROXY` | `false` | `true` only behind your own proxy |
-| `ECLIPSE_WEB_DIR` | `/web` | `none` if the web app is served from a separate pinned origin (T-17) |
+| `ECLIPSE_WEB_DIR` | `/web` | `none` switches the cloud-served web client off (native apps only; T-17). A separately served web origin is not yet supported (KI-01). |
 | `ECLIPSE_APP_ORIGINS` | empty | Exact origins of packaged TV/native apps, as sent in their `Origin` header (check the TV app's first request in the cloud log) |
 | `ECLIPSE_TURN_URLS` | local | `turns:<domain>:5349?transport=tcp,turn:<domain>:3478?transport=udp` |
 | Gateway `ECLIPSE_CLOUD_URL` | — | `wss://<domain>/ws/gateway` |
