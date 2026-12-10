@@ -20,7 +20,7 @@ Date: 2026-12-10. Code state: the commit containing this file. Every result belo
 | Real-camera soak, 20 min, 4 cameras, 2 cloud restarts | **4/4 sessions uninterrupted** (≈18,000 frames each, 0 RTP loss); gateway reconnected in 1.6 s / 1.7 s; memory stable at about 33 MB | `reports/soak/`, PERFORMANCE_REPORT.md §4 |
 | govulncheck v1.1.4 | No vulnerabilities found | [reports/deps/govulncheck.txt](reports/deps/govulncheck.txt) |
 | npm audit (web) | 0 vulnerabilities | [reports/deps/npm-audit.txt](reports/deps/npm-audit.txt) |
-| Secret scan (vault-backed real camera password + lab secrets + PEM/age keys + URL credentials) | 212 files, **0 findings**. Positive control: 3/3 planted leaks detected. | `scripts/secret-scan.ps1` |
+| Secret scan (vault-backed real camera password + lab secrets + PEM/age keys + URL credentials) | 226 files, **0 findings**. Positive control: 3/3 planted leaks detected. | `scripts/secret-scan.ps1` |
 
 Coverage by statements (unit run only, without DB): proto 88.5 %, softauthn 85.7 %, recording 71.2 %, gateway 46.1 %, cloud 17.1 % (cloud logic is mostly covered by the DB integration run, which does not measure coverage). `internal/media`, `internal/onvif` and `internal/client` have **no unit tests** (KI-21).
 
