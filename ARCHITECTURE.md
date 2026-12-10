@@ -78,12 +78,16 @@ decides who may *signal*. A device must be in both to view; the cloud can deny b
 3. Cloud sends a 32-byte challenge; gateway replies with its SPKI and a signature over
    `"eclipse-gw-auth-v1" | challenge | gateway_id | ts`. First connection also presents the
    enrollment token → cloud binds `gateway_id → account`. Later connections: signature only.
-4. Heartbeat every 20 s; reconnect with exponential back-off + jitter (1 s … 30 s).
+4. Heartbeat every 20 s; reconnect with exponential back-off + jitter (1 s … 30 s). The back-off resets after
+   every successful authentication (D-025), so a cloud restart costs about 1.4 s (lab).
+5. ICE servers from the cloud are accepted only if they resolve to public addresses (no private, loopback,
+   link-local or CGNAT targets), so a malicious cloud cannot point gateway traffic at the camera LAN.
 
 ### 4.2 Device pairing (out-of-band secret, gateway-authoritative)
 1. On the gateway host: `eclipse-gateway pair --role admin|viewer --cameras '*'|CAM-01,…` prints
-   `EC1.<gateway_id>.<secret>` (secret = 128 random bits, 10 min TTL, one use, 5 failed proofs
-   invalidate it). Shown as text/QR on the LAN only.
+   `EC1.<gateway_id>.<secret>` (secret = 128 random bits, 10 min TTL, one use). Failed proofs do not
+   invalidate codes; about 20 failures per minute pause pairing for that minute (D-026). Shown as text/QR
+   on the LAN only.
 2. Client parses the code, sends via cloud: `device_spki, device_name, nonce,
    proof = HMAC-SHA256(secret, "eclipse-pair-v1"|gateway_id|device_id|device_spki|nonce)`.
 3. Gateway verifies the proof (constant time), adds `{device_id, spki, role, cameras}` to its ACL
@@ -103,7 +107,7 @@ sequenceDiagram
   D->>C: Envelope{type:session.offer, gw, dev, cam, stream, mode, ts, nonce, sdp} + ECDSA sig(dev)
   C->>C: session cookie valid? device not revoked? gateway in same account?
   C->>G: relay envelope unchanged
-  G->>G: verify sig with ACL key, |ts|<=60s, nonce unseen, camera allowed for device
+  G->>G: verify sig with ACL key, |ts|<=60s (and >= process start in the first 60 s), nonce unseen,<br/>camera known, enabled and allowed, SDP recvonly, session slot reserved
   G->>G: Pion PeerConnection, attach shared camera track, answer, gather ICE
   G->>C: Envelope{type:session.answer, sid, req_nonce, ts, sdp} + ECDSA sig(gw)
   C->>D: relay
@@ -175,7 +179,9 @@ RTSP (TCP interleaved, video track only — audio never set up)
 | `eclipse-cctv` | cloud + postgres + coturn + gateway + simulator | 127.0.0.1 only |
 | `eclipse-cctv-lab` | CGNAT-like lab (internal networks only) | none |
 
-Ports: cloud 18080/tcp, gateway local health 18081/tcp, gateway ICE 18555/udp, TURN 18478/udp+tcp,
-simulator RTSP 18554/tcp (all bound to 127.0.0.1).
+Published ports (all bound to 127.0.0.1): cloud 18080/tcp, gateway ICE 18555/udp, TURN 18478/udp+tcp.
+The gateway's local admin API (18081/tcp, bearer token, includes `/metrics`) listens on the container's
+loopback only and is reached with `docker compose exec`. The native real-camera gateway uses
+127.0.0.1:18091 (admin) and 127.0.0.1:18565/udp (ICE).
 
 See `THREAT_MODEL.md`, `SECURITY.md`, `NETWORK_ISOLATION.md`, `DEPLOYMENT.md`.

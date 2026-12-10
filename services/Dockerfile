@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Eclipse CCTV services image (gateway, cloud, probe, fakeonvif). Build context: repository root.
-FROM golang:1.26-alpine AS build
+FROM golang:1.26-alpine@sha256:7092ef53ed1c692a612acc4547cd4f7779deff8936f5e12bd0da12e61fc06b95 AS build
 WORKDIR /src
 ENV CGO_ENABLED=0 GOFLAGS=-buildvcs=false
 COPY services/go.mod services/go.sum ./
@@ -9,7 +9,7 @@ COPY services/ ./
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/...
 
-FROM alpine:3.22 AS base
+FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS base
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -H -u 10001 eclipse
 USER 10001
 

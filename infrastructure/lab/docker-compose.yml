@@ -28,7 +28,7 @@ x-router: &router
 services:
   postgres:
     <<: *base
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
     security_opt: ["no-new-privileges:true"]
     environment: { POSTGRES_USER: eclipse, POSTGRES_DB: eclipse, POSTGRES_PASSWORD_FILE: /run/secrets/db_password }
     secrets: [db_password]
@@ -77,7 +77,7 @@ services:
 
   coturn:
     <<: *base
-    image: coturn/coturn:4.19.2
+    image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
     security_opt: ["no-new-privileges:true"]
     entrypoint: ["/bin/sh", "/entrypoint-eclipse.sh"]
     environment:
@@ -142,7 +142,7 @@ services:
 
   cam-sim:
     <<: *base
-    image: bluenviron/mediamtx:1.22.1
+    image: bluenviron/mediamtx:1.22.1@sha256:6f34ff2cb70de9822abf090b51e9a99cebf90f763b764e2364931df9cc27219a
     command: ["/mediamtx.yml"]
     volumes: ["./.secrets/mediamtx.yml:/mediamtx.yml:ro"]
     network_mode: "service:cam-ns"
@@ -151,7 +151,7 @@ services:
 
   cam-pub:
     <<: *base
-    image: linuxserver/ffmpeg:latest
+    image: linuxserver/ffmpeg:latest@sha256:e8310ad08911ce7adada3a4d84f25050ded91fbe28beb58a6dff4338d824f809
     entrypoint: ["/bin/sh", "/publish.sh"]
     depends_on: [cam-sim, cam-ns]
     environment: { SIM_CAMERAS: "2", SIM_RTSP_HOST: "127.0.0.1" }
