@@ -34,6 +34,7 @@ type Config struct {
 	STUNURLs      []string
 	DataDir       string
 	TrustProxy    bool
+	AppOrigins    []string // packaged native/TV app origins allowed for cookieless Bearer requests (CORS)
 	SessionIdle   time.Duration
 	SessionMax    time.Duration
 	DeviceSession time.Duration
@@ -67,6 +68,7 @@ func ConfigFromEnv() Config {
 		STUNURLs:     split(get("ECLIPSE_STUN_URLS", "")),
 		DataDir:      get("ECLIPSE_DATA_DIR", "/data"),
 		TrustProxy:   get("ECLIPSE_TRUST_PROXY", "false") == "true",
+		AppOrigins:   splitList(get("ECLIPSE_APP_ORIGINS", "")),
 		SessionIdle:  30 * time.Minute, SessionMax: 12 * time.Hour, DeviceSession: 30 * time.Minute,
 	}
 	if b, err := os.ReadFile(get("ECLIPSE_TURN_SECRET_FILE", "/run/secrets/turn_secret")); err == nil {
@@ -200,9 +202,48 @@ func (s *Server) securityHeaders(h http.Handler) http.Handler {
 	})
 }
 
+func splitList(v string) []string {
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" && p != "null" && p != "*" { // never allow opaque/wildcard origins
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (s *Server) isAppOrigin(o string) bool {
+	for _, a := range s.Cfg.AppOrigins {
+		if o == a {
+			return true
+		}
+	}
+	return false
+}
+
 // originCheck rejects state-changing cookie-authenticated requests from foreign origins (CSRF).
+// Explicitly configured app origins (packaged TV/native apps, ECLIPSE_APP_ORIGINS) may call the API
+// cross-origin only WITHOUT cookies, i.e. with a device Bearer token; CORS never allows credentials.
 func (s *Server) originCheck(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if o := r.Header.Get("Origin"); o != "" && o != s.Cfg.PublicOrigin && s.isAppOrigin(o) {
+			hd := w.Header()
+			hd.Set("Access-Control-Allow-Origin", o)
+			hd.Add("Vary", "Origin")
+			if _, err := r.Cookie(cookieName); err == nil {
+				writeErr(w, 403, "cookies not allowed from app origins")
+				return
+			}
+			if r.Method == http.MethodOptions {
+				hd.Set("Access-Control-Allow-Methods", "GET, POST, DELETE")
+				hd.Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+				hd.Set("Access-Control-Max-Age", "600")
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			h.ServeHTTP(w, r)
+			return
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 			if o := r.Header.Get("Origin"); o != "" && o != s.Cfg.PublicOrigin {
 				writeErr(w, 403, "origin not allowed")

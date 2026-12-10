@@ -1,0 +1,27 @@
+name: eclipse_cctv_mobile
+description: Eclipse CCTV mobile client (Android/iOS). End-to-end verified live view; hardware-backed device key.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Versions fixed by the supervisor technology decision (docs/supervisor/01-design-review.md).
+  flutter_webrtc: 1.7.0
+  flutter_secure_storage: 11.2.0
+  local_auth: 3.0.2
+  pointycastle: 4.0.0 # VERIFY ONLY (gateway signatures). Device signing happens in the hardware keystore.
+  crypto: ^3.0.6 # SHA-256 / HMAC-SHA256 (pairing proof, ids)
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

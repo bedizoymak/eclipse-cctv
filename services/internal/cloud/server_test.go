@@ -349,3 +349,37 @@ func TestStaticTraversal(t *testing.T) {
 		}
 	}
 }
+
+func TestAppOriginCORS(t *testing.T) {
+	s := newTestServer(t, func(c *Config) { c.AppOrigins = splitList("app://tv.eclipse, null, *") })
+	if len(s.Cfg.AppOrigins) != 1 {
+		t.Fatalf("null/* must never be accepted as app origins: %v", s.Cfg.AppOrigins)
+	}
+	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	h := s.originCheck(ok)
+	do := func(method, origin string, cookie bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, "/api/device-auth/verify", nil)
+		r.Header.Set("Origin", origin)
+		if cookie {
+			r.AddCookie(&http.Cookie{Name: cookieName, Value: "x"})
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := do("POST", "app://tv.eclipse", false); w.Code != 200 || w.Header().Get("Access-Control-Allow-Origin") != "app://tv.eclipse" || w.Header().Get("Access-Control-Allow-Credentials") != "" {
+		t.Fatalf("app origin bearer request: %d %v", w.Code, w.Header())
+	}
+	if w := do("OPTIONS", "app://tv.eclipse", false); w.Code != 204 {
+		t.Fatalf("preflight: %d", w.Code)
+	}
+	if w := do("POST", "app://tv.eclipse", true); w.Code != 403 {
+		t.Fatalf("cookie from app origin must be refused: %d", w.Code)
+	}
+	if w := do("POST", "https://evil.example", false); w.Code != 403 || w.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatalf("foreign origin: %d", w.Code)
+	}
+	if w := do("POST", "null", false); w.Code != 403 {
+		t.Fatalf("null origin: %d", w.Code)
+	}
+}

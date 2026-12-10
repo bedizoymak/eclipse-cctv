@@ -1,5 +1,5 @@
 # Eclipse CCTV — CGNAT / double-NAT lab (synthetic video only).
-# Separate compose project "eclipse-cctv-lab"; every network is internal (no Internet, no host ports).
+# Separate compose project "eclipse-cctv-lab"; no host ports, no NAT towards the real Internet.
 #
 #   [cam-sim]--+                                            +--[cloud]  [coturn]  (simulated Internet
 #   [gateway]--+ lab_home 10.89.10/24                       |    10.89.0.10 .20     10.89.0/24)
@@ -109,8 +109,11 @@ services:
       ECLIPSE_GATEWAY_CONFIG: /config/gateway.lab.json
       ECLIPSE_SECRETS_DIR: /run/secrets
     secrets: [cam_password, enroll_token]
-    volumes: ["./gateway.lab.json:/config/gateway.lab.json:ro"]
-    tmpfs: [/data, /keys, /recordings]
+    volumes:
+      - ./gateway.lab.json:/config/gateway.lab.json:ro
+      - { type: tmpfs, target: /data, tmpfs: { mode: 01777 } }
+      - { type: tmpfs, target: /keys, tmpfs: { mode: 01777 } }
+      - { type: tmpfs, target: /recordings, tmpfs: { mode: 01777 } }
     deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
 
   cam-sim:
@@ -147,14 +150,22 @@ services:
     depends_on: [remote-ns]
     entrypoint: ["/bin/sh", "-c", "trap 'exit 0' TERM; while true; do sleep 3600 & wait $$!; done"]
     environment: { ECLIPSE_CLOUD: "http://10.89.0.10:18080", ECLIPSE_ORIGIN: "http://localhost:18080" }
-    tmpfs: [/state:uid=10001,gid=10001]
+    volumes: [{ type: tmpfs, target: /state, tmpfs: { mode: 01777 } }]
     deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } }
 
+# Routed segments cannot be `internal: true`: Docker's bridge-netfilter rules on internal networks drop
+# every frame whose destination is outside the bridge subnet, which breaks routing through the lab
+# routers. They are normal bridges with IP masquerading DISABLED, so traffic towards the real Internet
+# is never NATed (verified by run-lab.sh "no Internet" check). No ports are published.
+x-routed: &routed
+  driver: bridge
+  driver_opts: { com.docker.network.bridge.enable_ip_masquerade: "false" }
+
 networks:
-  lab_inet:   { internal: true, ipam: { config: [{ subnet: 10.89.0.0/24 }] } }
-  lab_cgnat:  { internal: true, ipam: { config: [{ subnet: 100.64.1.0/24 }] } }
-  lab_home:   { internal: true, ipam: { config: [{ subnet: 10.89.10.0/24 }] } }
-  lab_remote: { internal: true, ipam: { config: [{ subnet: 10.89.20.0/24 }] } }
+  lab_inet:   { <<: *routed, ipam: { config: [{ subnet: 10.89.0.0/24 }] } }
+  lab_cgnat:  { <<: *routed, ipam: { config: [{ subnet: 100.64.1.0/24 }] } }
+  lab_home:   { <<: *routed, ipam: { config: [{ subnet: 10.89.10.0/24 }] } }
+  lab_remote: { <<: *routed, ipam: { config: [{ subnet: 10.89.20.0/24 }] } }
   lab_db:     { internal: true, ipam: { config: [{ subnet: 10.89.30.0/24 }] } }
 
 volumes:

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Eclipse CCTV for Samsung Smart TV (Tizen web app). UNTESTED: Tizen Studio is not installed on
+     the development server. Minimal privileges: network access + remote digit keys only. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://eclipse.local/cctv-tv" version="0.1.0" viewmodes="maximized">
+  <tizen:application id="EclCctvTv.EclipseTV" package="EclCctvTv" required_version="6.0" />
+  <name>Eclipse CCTV</name>
+  <content src="index.html" />
+  <icon src="icon.png" />
+  <feature name="http://tizen.org/feature/screen.size.all" />
+  <tizen:profile name="tv-samsung" />
+  <!-- Network: replace * with your cloud origin for production (e.g. https://cloud.example). -->
+  <access origin="*" subdomains="true" />
+  <tizen:privilege name="http://tizen.org/privilege/internet" />
+  <!-- Needed only to receive the remote's digit keys 0-9 (registered in js/nav.js) for code entry.
+       Arrows, Enter and Return are delivered without registration. No other keys are registered. -->
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice" />
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="enable" install-location="auto" hwkey-event="enable" />
+</widget>

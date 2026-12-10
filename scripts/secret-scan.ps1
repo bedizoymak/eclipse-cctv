@@ -48,7 +48,9 @@ try {
         $full = Join-Path $root $f
         if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
         if ((Get-Item -LiteralPath $full).Length -gt 20MB) { continue }
-        $text = [System.IO.File]::ReadAllText($full)
+        # open with FileShare.ReadWrite so files being written by other processes can still be scanned
+        $fs = [System.IO.File]::Open($full, 'Open', 'Read', 'ReadWrite')
+        try { $text = (New-Object System.IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }
         foreach ($k in $needles.Keys) {
             if ($text.Contains($needles[$k])) { Write-Output "FINDING $k in $f"; $findings++ }
         }
