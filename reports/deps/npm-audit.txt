@@ -1,0 +1,21 @@
+# npm audit — apps/web (2026-12-09T23:09Z, node v26.13.1, npm 11.20.0)
+## all dependencies (incl. dev)
+found 0 vulnerabilities
+## production only (--omit=dev)
+found 0 vulnerabilities
+## installed top-level versions
+eclipse-web@0.1.0 C:\Users\Bediz\Documents\eclipse-cctv\apps\web
++-- @playwright/test@1.65.2
++-- @tailwindcss/vite@4.3.5
++-- @types/node@26.6.11
++-- @types/react-dom@19.3.0
++-- @types/react@19.3.3
++-- @vitejs/plugin-react@6.3.1
++-- lucide-react@1.89.0
++-- react-dom@19.3.1
++-- react@19.3.1
++-- tailwindcss@4.3.5
++-- typescript@7.0.2
++-- vite@8.4.2
+`-- vitest@5.1.2
+

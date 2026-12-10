@@ -1,0 +1,26 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { test } from "@playwright/test";
+const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+test.skip(!process.env.ECLIPSE_E2E_DEBUG, "debug only");
+test("debug control channel", async ({ page }) => {
+  page.on("console", (m) => console.log("CONSOLE", m.text()));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("eclipse.debug", "1"));
+  const tok = JSON.parse(execFileSync(ROOT + "services/bin/probe.exe", ["owner-invite", "--state-dir", "data/lab/owner"], { cwd: ROOT, encoding: "utf8" })).token;
+  await page.getByRole("button", { name: "I have an invite" }).click();
+  await page.getByLabel("Invite token").fill(tok);
+  await page.getByLabel("Email").fill(`dbg-${Date.now()}@lab.invalid`);
+  await page.getByRole("button", { name: "Create passkey" }).click();
+  await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+  const code = execFileSync("docker", ["compose", "exec", "-T", "gateway-sim", "gateway", "pair", "--role", "admin"], { cwd: ROOT, encoding: "utf8" }).match(/EC1\.[A-Za-z0-9_.]+/)![0];
+  await page.getByRole("link", { name: "Pair gateway" }).click();
+  await page.getByLabel("Pairing code").fill(code);
+  await page.getByRole("button", { name: "Pair", exact: true }).click();
+  await page.getByText(/Paired with/).waitFor();
+  await page.getByRole("link", { name: "Dashboard" }).click();
+  await page.waitForTimeout(30000);
+});

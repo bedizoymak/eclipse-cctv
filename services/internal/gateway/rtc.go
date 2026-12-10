@@ -54,6 +54,7 @@ type Session struct {
 	once     sync.Once
 	answered time.Time
 	connected     chan struct{}
+	rpcBusy       atomic.Int32 // >0 while this session is answering an RPC (self-revocation receipt)
 	connectedOnce sync.Once
 }
 
@@ -288,8 +289,21 @@ func (r *RTC) newSession(parent context.Context, dev *Device, off *proto.Session
 				return
 			}
 			dc.OnMessage(func(msg webrtc.DataChannelMessage) {
+				s.rpcBusy.Add(1)
 				resp := r.g.HandleRPC(dev.ID, msg.Data)
 				_ = dc.Send(resp)
+				s.rpcBusy.Add(-1)
+				// If this RPC revoked/suspended the caller itself, CloseDevice skipped this session so
+				// the signed receipt could be delivered; close it now (after a short flush).
+				if d, ok := r.g.ACL.Get(dev.ID); !ok || !d.Active() {
+					go func() {
+						for i := 0; i < 20 && dc.BufferedAmount() > 0; i++ {
+							time.Sleep(50 * time.Millisecond)
+						}
+						time.Sleep(100 * time.Millisecond)
+						r.closeSession(s, "device access changed")
+					}()
+				}
 			})
 		})
 	}
@@ -463,7 +477,7 @@ func (r *RTC) CloseDevice(id, reason string) int {
 	r.mu.Lock()
 	var list []*Session
 	for _, s := range r.sessions {
-		if s.Device == id {
+		if s.Device == id && s.rpcBusy.Load() == 0 { // a busy RPC session closes itself after replying
 			list = append(list, s)
 		}
 	}
@@ -504,7 +518,7 @@ func (r *RTC) Sessions() []Session {
 
 // Per-device and per-kind limits (supervisor finding F-10: gateway DoS / camera exhaustion).
 const (
-	maxSessionsPerDevice = 24
+	maxSessionsPerDevice = 32 // 25-tile grid + control session + headroom
 	maxPlaybackSessions  = 4
 	maxMainPerDevice     = 4
 )
